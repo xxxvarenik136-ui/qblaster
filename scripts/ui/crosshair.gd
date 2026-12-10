@@ -3,7 +3,7 @@ extends Control
 ## and a dark-red color for a short time after a headshot.
 
 const HIT_MARKER_TIME := 0.2
-const HEADSHOT_TIME := 0.45
+const HEADSHOT_TIME := 0.03
 
 @export var gap := 7.0
 @export var length := 7.0
