@@ -1,0 +1,11 @@
+{
+  "name": "Robot Blow",
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "fps": 8.89,
+  "duration": 0.9,
+  "compression": 0
+}

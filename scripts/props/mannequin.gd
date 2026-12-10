@@ -3,13 +3,12 @@ extends StaticBody3D
 signal died
 
 ## Training dummy: takes damage, shows floating damage numbers, briefly tints
-## red when hit, reports head hits, and blows up in a small explosion on death.
+## red when hit, reports head hits, and plays the robot_blow effect on death.
 
 const HIT_FLASH_TIME := 0.1
 const HEAD_MIN_Y := 1.72
-const EXPLOSION_CENTER_HEIGHT := 1.1
-const EXPLOSION_LIFETIME := 0.7
-const DEBRIS_COUNT := 12
+const ROBOT_BLOW_CENTER_HEIGHT := 1.1
+const ROBOT_BLOW_SCENE := preload("res://scenes/effects/robot_blow.tscn")
 
 @export var max_health := 100
 
@@ -141,84 +140,9 @@ func _die() -> void:
 	if model != null:
 		model.visible = false
 
-	_spawn_mini_explosion(global_position + Vector3(0.0, EXPLOSION_CENTER_HEIGHT, 0.0))
-	died.emit()
-
-
-func _spawn_mini_explosion(center: Vector3) -> void:
 	var scene := get_tree().current_scene
-	if scene == null:
-		return
-
-	var explosion := Node3D.new()
-	explosion.name = "MannequinExplosion"
-	scene.add_child(explosion)
-	explosion.global_position = center
-
-	var flash_material := _make_glow_material(Color(1.0, 0.7, 0.3), 5.0)
-	var flash_mesh := SphereMesh.new()
-	flash_mesh.radius = 0.5
-	flash_mesh.height = 1.0
-	var flash := MeshInstance3D.new()
-	flash.mesh = flash_mesh
-	flash.material_override = flash_material
-	explosion.add_child(flash)
-
-	var light := OmniLight3D.new()
-	light.light_color = Color(1.0, 0.55, 0.2)
-	light.light_energy = 6.0
-	light.omni_range = 5.0
-	light.shadow_enabled = false
-	explosion.add_child(light)
-
-	var ring_material := _make_glow_material(Color(1.0, 0.6, 0.25), 2.5)
-	var ring_mesh := TorusMesh.new()
-	ring_mesh.inner_radius = 0.8
-	ring_mesh.outer_radius = 1.0
-	ring_mesh.rings = 24
-	ring_mesh.ring_segments = 8
-	var ring := MeshInstance3D.new()
-	ring.mesh = ring_mesh
-	ring.material_override = ring_material
-	ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-	ring.scale = Vector3.ONE * 0.2
-	explosion.add_child(ring)
-
-	var debris_material := _make_glow_material(Color(1.0, 0.8, 0.4), 3.0)
-	var debris_mesh := BoxMesh.new()
-	debris_mesh.size = Vector3.ONE * 0.08
-
-	var tween := explosion.create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(flash, "scale", Vector3.ONE * 1.6, 0.35)
-	tween.tween_property(flash_material, "albedo_color:a", 0.0, 0.35)
-	tween.tween_property(light, "light_energy", 0.0, 0.4)
-	tween.tween_property(ring, "scale", Vector3.ONE * 2.6, 0.4)
-	tween.tween_property(ring_material, "albedo_color:a", 0.0, 0.4)
-	tween.tween_property(debris_material, "albedo_color:a", 0.0, 0.45).set_delay(0.2)
-
-	for i in DEBRIS_COUNT:
-		var piece := MeshInstance3D.new()
-		piece.mesh = debris_mesh
-		piece.material_override = debris_material
-		explosion.add_child(piece)
-		var direction := Vector3(
-			randf_range(-1.0, 1.0), randf_range(0.3, 1.0), randf_range(-1.0, 1.0)
-		).normalized()
-		tween.tween_property(piece, "position", direction * randf_range(0.8, 1.6), 0.5).set_trans(
-			Tween.TRANS_QUAD
-		).set_ease(Tween.EASE_OUT)
-
-	get_tree().create_timer(EXPLOSION_LIFETIME).timeout.connect(explosion.queue_free)
-
-
-func _make_glow_material(color: Color, energy: float) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	material.albedo_color = color
-	material.emission_enabled = true
-	material.emission = color
-	material.emission_energy_multiplier = energy
-	return material
+	if scene != null:
+		var effect := ROBOT_BLOW_SCENE.instantiate() as Node3D
+		scene.add_child(effect)
+		effect.global_position = global_position + Vector3(0.0, ROBOT_BLOW_CENTER_HEIGHT, 0.0)
+	died.emit()
