@@ -12,6 +12,7 @@ extends Node3D
 @onready var _death_camera: Camera3D = $DeathCamera
 @onready var _player_camera: Camera3D = $Player/CameraPivot/Camera3D
 @onready var _mannequin_manager: Node3D = $MannequinManager
+@onready var _wall_gun: Node3D = $WallGun
 @onready var _inventory: Node = $Player/WeaponInventory
 @onready var _spawn: Marker3D = $Arena/Spawn
 
@@ -35,6 +36,7 @@ func _ready() -> void:
 
 	_hotbar.setup(_inventory)
 	_health_bar.setup(_player)
+	_wall_gun.setup(_player)
 	_controls.ui_blockers.append(_hotbar)
 	_controls.ui_blockers.append(_team_select)
 	_player.set_physics_process(false)

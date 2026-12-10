@@ -34,7 +34,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
 [node name="CameraShapeCast" type="ShapeCast3D" parent="CameraPivot"]
 shape = SubResource("SphereShape3D_camera")
 target_position = Vector3(1.25, 0.35, 3.3)
-collision_mask = 2
+collision_mask = 6
 enabled = true
 
 [node name="Camera3D" type="Camera3D" parent="CameraPivot" unique_id=1036397553]

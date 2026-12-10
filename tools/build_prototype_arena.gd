@@ -16,6 +16,7 @@ func _initialize() -> void:
 	root.name = "ArenaBits"
 
 	_add_environment(root)
+	_add_camera_ceiling(root)
 	_add_floor(root)
 	_add_walls(root)
 	_add_pillar(root, "PillarNW", Vector3(-7.0, 0.0, -7.0))
@@ -99,6 +100,27 @@ func _add_environment(root: Node3D) -> void:
 	warm_light.omni_range = 8.0
 	root.add_child(warm_light)
 	warm_light.owner = root
+
+
+func _add_camera_ceiling(root: Node3D) -> void:
+	# Invisible lid for the camera only (layer 3): it keeps the third-person
+	# camera below the tops of walls that are taller than the character.
+	# Bullets (mask 2) and the player ignore it.
+	var body := StaticBody3D.new()
+	body.name = "CameraCeiling"
+	body.collision_layer = 4
+	body.collision_mask = 0
+	root.add_child(body)
+	body.owner = root
+
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(20.0, 0.2, 20.0)
+	var collision := CollisionShape3D.new()
+	collision.name = "Collision"
+	collision.position = Vector3(0.0, 3.9, 0.0)
+	collision.shape = shape
+	body.add_child(collision)
+	collision.owner = root
 
 
 func _add_floor(root: Node3D) -> void:

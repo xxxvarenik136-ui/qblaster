@@ -622,9 +622,11 @@ func _setup_camera() -> void:
 		var sphere := SphereShape3D.new()
 		sphere.radius = 0.3
 		_camera_shape.shape = sphere
-		_camera_shape.collision_mask = 2
-		_camera_shape.enabled = true
 		_camera_pivot.add_child(_camera_shape)
+	# World (layer 2) plus invisible camera blockers (layer 3), so the camera
+	# cannot rise above walls that are taller than the character.
+	_camera_shape.collision_mask = 2 | 4
+	_camera_shape.enabled = true
 
 
 func _update_camera_position() -> void:

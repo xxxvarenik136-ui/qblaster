@@ -68,6 +68,9 @@ size = Vector3(2, 1.5, 2)
 [sub_resource type="BoxShape3D" id="BoxShape3D_jjb0n"]
 size = Vector3(2, 1.5, 2)
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_camera_ceiling"]
+size = Vector3(20, 0.2, 20)
+
 [node name="ArenaBits" type="Node3D" unique_id=1518666867]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1053911293]
@@ -89,6 +92,14 @@ omni_range = 8.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 3.3, 5.5)
 light_color = Color(1, 0.55, 0.25, 1)
 omni_range = 8.0
+
+[node name="CameraCeiling" type="StaticBody3D" parent="."]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Collision" type="CollisionShape3D" parent="CameraCeiling"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.9, 0)
+shape = SubResource("BoxShape3D_camera_ceiling")
 
 [node name="Floor" type="StaticBody3D" parent="." unique_id=1515533519]
 collision_layer = 2

@@ -66,6 +66,7 @@ theme/custom_font="res://LilitaOne-Regular.ttf"
 
 3d_physics/layer_1="player"
 3d_physics/layer_2="world"
+3d_physics/layer_3="camera_blocker"
 
 [physics]
 

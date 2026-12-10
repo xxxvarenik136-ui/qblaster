@@ -1,0 +1,116 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/props/wall_gun.gd" id="1_wall_gun"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_metal"]
+albedo_color = Color(0.12, 0.15, 0.2, 1)
+metallic = 0.8
+roughness = 0.32
+
+[sub_resource type="StandardMaterial3D" id="Mat_dark"]
+albedo_color = Color(0.04, 0.05, 0.07, 1)
+metallic = 0.5
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="Mat_glow"]
+albedo_color = Color(0.35, 0.03, 0.02, 1)
+emission_enabled = true
+emission = Color(1, 0.16, 0.06, 1)
+emission_energy_multiplier = 3.5
+roughness = 0.35
+
+[sub_resource type="BoxMesh" id="BoxMount"]
+size = Vector3(0.95, 0.62, 0.22)
+
+[sub_resource type="BoxMesh" id="BoxBody"]
+size = Vector3(0.36, 0.28, 0.82)
+
+[sub_resource type="BoxMesh" id="BoxStrip"]
+size = Vector3(0.07, 0.035, 0.62)
+
+[sub_resource type="CylinderMesh" id="CylBarrel"]
+top_radius = 0.055
+bottom_radius = 0.075
+height = 0.92
+radial_segments = 16
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylDrum"]
+top_radius = 0.13
+bottom_radius = 0.13
+height = 0.2
+radial_segments = 16
+rings = 1
+
+[sub_resource type="SphereMesh" id="SphereJoint"]
+radius = 0.19
+height = 0.38
+radial_segments = 18
+rings = 9
+
+[sub_resource type="SphereMesh" id="SphereEye"]
+radius = 0.065
+height = 0.13
+radial_segments = 12
+rings = 6
+
+[node name="WallGun" type="Node3D"]
+script = ExtResource("1_wall_gun")
+
+[node name="Mount" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMount")
+material_override = SubResource("Mat_metal")
+
+[node name="MountTrim" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.21, 0.12)
+mesh = SubResource("BoxStrip")
+material_override = SubResource("Mat_glow")
+
+[node name="Aim" type="Node3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0.2)
+
+[node name="Joint" type="MeshInstance3D" parent="Aim"]
+mesh = SubResource("SphereJoint")
+material_override = SubResource("Mat_dark")
+
+[node name="Body" type="MeshInstance3D" parent="Aim"]
+position = Vector3(0, 0, -0.45)
+mesh = SubResource("BoxBody")
+material_override = SubResource("Mat_metal")
+
+[node name="Strip" type="MeshInstance3D" parent="Aim"]
+position = Vector3(0, 0.16, -0.45)
+mesh = SubResource("BoxStrip")
+material_override = SubResource("Mat_glow")
+
+[node name="Barrel" type="MeshInstance3D" parent="Aim"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.02, -1.08)
+mesh = SubResource("CylBarrel")
+material_override = SubResource("Mat_metal")
+
+[node name="Drum" type="MeshInstance3D" parent="Aim"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, -0.19, -0.42)
+mesh = SubResource("CylDrum")
+material_override = SubResource("Mat_dark")
+
+[node name="Eye" type="MeshInstance3D" parent="Aim"]
+position = Vector3(0, 0.19, -0.62)
+mesh = SubResource("SphereEye")
+material_override = SubResource("Mat_glow")
+
+[node name="EyeLight" type="OmniLight3D" parent="Aim"]
+position = Vector3(0, 0.19, -0.66)
+light_color = Color(1, 0.2, 0.1, 1)
+light_energy = 0.7
+omni_range = 1.6
+shadow_enabled = false
+
+[node name="Muzzle" type="Marker3D" parent="Aim"]
+position = Vector3(0, 0.02, -1.56)
+
+[node name="MuzzleLight" type="OmniLight3D" parent="Aim"]
+position = Vector3(0, 0.02, -1.56)
+light_color = Color(1, 0.3, 0.12, 1)
+light_energy = 0.0
+omni_range = 3.0
+shadow_enabled = false
