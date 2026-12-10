@@ -12,6 +12,7 @@ extends CharacterBody3D
 
 const InputFrame := preload("res://scripts/net/player_input_frame.gd")
 const TracerScene := preload("res://scenes/effects/bullet_tracer.tscn")
+const BulletHoleScene := preload("res://scenes/effects/bullet_hole.tscn")
 
 const MAX_INPUT_HISTORY := 128
 ## Default interval between shots; individual weapons override it below.
@@ -43,7 +44,7 @@ const LAND_MOVING_SPEED := 0.75
 @export var acceleration := 42.0
 @export var deceleration := 55.0
 @export var air_acceleration := 14.0
-@export var jump_velocity := 5.4
+@export var jump_velocity := 7.0
 @export var gravity_strength := 18.0
 @export var coyote_time := 0.12
 @export var jump_buffer_time := 0.15
@@ -849,8 +850,14 @@ func _fire_shot() -> void:
 	_spawn_tracer(muzzle_position, end_position, _current_tracer_color())
 
 	if not hit.is_empty():
+		var hit_position: Vector3 = hit["position"]
+		var hit_normal: Vector3 = hit["normal"]
+		var collider := hit.get("collider") as Node
+		var with_decal := collider != null and collider.is_in_group("bullet_decal")
 		var delay := clampf(muzzle_position.distance_to(end_position) / TRACER_SPEED, 0.015, 0.7)
-		get_tree().create_timer(delay).timeout.connect(_spawn_impact.bind(hit["position"]))
+		get_tree().create_timer(delay).timeout.connect(
+			_spawn_hit_effects.bind(hit_position, hit_normal, with_decal)
+		)
 
 	if _muzzle_flash != null and muzzle_marker != null:
 		_muzzle_flash.global_position = muzzle_marker.global_position
@@ -867,6 +874,25 @@ func _spawn_tracer(from: Vector3, to: Vector3, color: Color) -> void:
 	var tracer := TracerScene.instantiate()
 	scene.add_child(tracer)
 	tracer.setup(from, to, TRACER_SPEED, color)
+
+
+func _spawn_hit_effects(
+	position: Vector3,
+	normal: Vector3,
+	with_decal: bool
+) -> void:
+	_spawn_impact(position)
+	if with_decal:
+		_spawn_bullet_hole(position, normal)
+
+
+func _spawn_bullet_hole(position: Vector3, normal: Vector3) -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var hole := BulletHoleScene.instantiate()
+	scene.add_child(hole)
+	hole.setup(position, normal)
 
 
 func _spawn_impact(position: Vector3) -> void:
