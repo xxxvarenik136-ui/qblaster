@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://baidfhbr5cbou"
+path="res://.godot/imported/Primitive_Slope_Half.obj-8ed55e494380f18d64b3da863e35a8b2.mesh"
+
+[deps]
+
+files=["res://.godot/imported/Primitive_Slope_Half.obj-8ed55e494380f18d64b3da863e35a8b2.mesh"]
+
+source_file="res://KayKit_Prototype_Bits_1.1_FREE/Assets/obj/Primitive_Slope_Half.obj"
+dest_files=["res://.godot/imported/Primitive_Slope_Half.obj-8ed55e494380f18d64b3da863e35a8b2.mesh", "res://.godot/imported/Primitive_Slope_Half.obj-8ed55e494380f18d64b3da863e35a8b2.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

@@ -1,0 +1,79 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/pickups/weapon_pickup.gd" id="1_pickup"]
+[ext_resource type="PackedScene" path="res://blastersModel/Models/GLTF format/blasterC.glb" id="2_gun"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_trigger"]
+height = 2.0
+radius = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_pad"]
+top_radius = 0.9
+bottom_radius = 0.9
+height = 0.08
+radial_segments = 32
+rings = 1
+
+[sub_resource type="TorusMesh" id="TorusMesh_ring"]
+inner_radius = 0.82
+outer_radius = 0.92
+rings = 32
+ring_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="Mat_pad"]
+albedo_color = Color(0.06, 0.08, 0.11, 1)
+metallic = 0.6
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="Mat_glow"]
+albedo_color = Color(0.02, 0.16, 0.05, 1)
+emission_enabled = true
+emission = Color(0.15, 1.0, 0.35, 1)
+emission_energy_multiplier = 2.5
+roughness = 0.4
+
+[node name="WeaponPickupC" type="Area3D"]
+collision_layer = 0
+collision_mask = 1
+monitorable = false
+script = ExtResource("1_pickup")
+weapon_id = "c"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("CylinderShape3D_trigger")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Pad" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+mesh = SubResource("CylinderMesh_pad")
+material_override = SubResource("Mat_pad")
+
+[node name="Ring" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+mesh = SubResource("TorusMesh_ring")
+material_override = SubResource("Mat_glow")
+
+[node name="GunPivot" type="Node3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+
+[node name="GunModel" parent="Visual/GunPivot" instance=ExtResource("2_gun")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0.15, 0, 0.15)
+
+[node name="LabelA" type="Label3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.65, 0)
+text = "C"
+font_size = 96
+outline_size = 14
+pixel_size = 0.004
+modulate = Color(0.45, 1, 0.58, 1)
+outline_modulate = Color(0.01, 0.03, 0.05, 0.9)
+shaded = false
+double_sided = true
+
+[node name="Light" type="OmniLight3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+light_color = Color(0.3, 1, 0.45, 1)
+light_energy = 1.2
+omni_range = 3.5

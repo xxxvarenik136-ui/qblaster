@@ -1,6 +1,9 @@
 extends CharacterBody3D
 
 signal target_hit(headshot: bool)
+signal health_changed(current: int, max_health: int)
+signal died
+signal respawned
 
 ## Quake-like player controller.
 ##
@@ -35,10 +38,14 @@ const WEAPON_DAMAGE := {
 }
 const TRACER_COLOR_DEFAULT := Color(0.4, 0.86, 1.0)
 const TRACER_COLOR_SMG := Color(1.0, 0.82, 0.18)
+const TRACER_COLOR_BLASTER_C := Color(0.35, 1.0, 0.5)
 const FIRE_RAISE_TIME := 0.08
 const FIRE_LOWER_TIME := 0.14
 ## Fast enough to feel like a bullet, slow enough to read the streak.
 const TRACER_SPEED := 70.0
+
+const MAX_HEALTH := 100
+const RESPAWN_DELAY := 5.0
 
 const LOCOMOTION_BLEND := 0.30
 const JUMP_START_BLEND := 0.10
@@ -68,9 +75,9 @@ const LAND_MOVING_SPEED := 0.75
 @export var max_pitch_degrees := 52.0
 
 @export_group("Camera")
-@export var camera_shoulder := 1.15
-@export var camera_height := 0.32
-@export var camera_distance := 2.85
+@export var camera_shoulder := 1.25
+@export var camera_height := 0.35
+@export var camera_distance := 3.3
 ## Hide the character when the camera is pushed this close by a wall.
 @export var camera_hide_distance := 1.5
 
@@ -80,6 +87,8 @@ const LAND_MOVING_SPEED := 0.75
 
 var team := "blue"
 var _team_model_applied := ""
+var health := MAX_HEALTH
+var _alive := true
 
 @export_group("Weapon")
 ## A weapon scene with `Grip`, `Muzzle` (required) and `Up` (optional) Marker3D
@@ -151,6 +160,7 @@ var _spawn_transform: Transform3D
 
 
 func _ready() -> void:
+	health = MAX_HEALTH
 	_spawn_transform = global_transform
 	_attach_weapon()
 	_setup_fire_animation()
@@ -190,7 +200,7 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not local_controller:
+	if not local_controller or not _alive:
 		return
 
 	var frame: InputFrame = _gather_input()
@@ -349,7 +359,7 @@ func equip_weapon_scene(scene: PackedScene) -> void:
 
 
 func start_firing() -> void:
-	if not local_controller:
+	if not local_controller or not _alive:
 		return
 	_firing = true
 	_fire_queued = true
@@ -362,7 +372,92 @@ func stop_firing() -> void:
 	_firing = false
 
 
+## Damage entry point. Pass the attacker's team to keep friendly fire off.
+func take_damage(amount: int, source_team := "") -> void:
+	if not _alive or amount <= 0:
+		return
+	if source_team != "" and source_team == team:
+		return
+	health = maxi(health - amount, 0)
+	health_changed.emit(health, MAX_HEALTH)
+	if health <= 0:
+		_die()
+
+
+func get_health() -> int:
+	return health
+
+
+func is_alive() -> bool:
+	return _alive
+
+
+func _die() -> void:
+	if not _alive:
+		return
+	_alive = false
+	_firing = false
+	_fire_hold = 0.0
+	_fire_queued = false
+	_fire_cooldown = 0.0
+	_fire_lowering_timer = 0.0
+	_fire_weight = 0.0
+	if _fire_player != null:
+		_fire_player.stop()
+	_muzzle_timer = 0.0
+	if _muzzle_flash != null:
+		_muzzle_flash.visible = false
+	velocity = Vector3.ZERO
+	_touch_move = Vector2.ZERO
+	_jump_buffered = 0.0
+	_coyote = 0.0
+
+	var visual_root := get_node_or_null("VisualRoot") as Node3D
+	if visual_root != null:
+		visual_root.visible = false
+	var collision := get_node_or_null("Collision") as CollisionShape3D
+	if collision != null:
+		collision.set_deferred("disabled", true)
+
+	died.emit()
+	await get_tree().create_timer(RESPAWN_DELAY).timeout
+	if is_inside_tree():
+		_respawn_after_death()
+
+
+func _respawn_after_death() -> void:
+	health = MAX_HEALTH
+	_alive = true
+	global_transform = _spawn_transform
+	velocity = Vector3.ZERO
+	_touch_move = Vector2.ZERO
+	_jump_buffered = 0.0
+	_coyote = 0.0
+	_firing = false
+	_fire_hold = 0.0
+	_fire_queued = false
+	_fire_cooldown = 0.0
+	_fire_lowering_timer = 0.0
+	_fire_weight = 0.0
+	_anim_state = AnimState.LOCOMOTION
+	_anim_timer = 0.0
+	_current_locomotion = ""
+
+	var visual_root := get_node_or_null("VisualRoot") as Node3D
+	if visual_root != null:
+		visual_root.visible = true
+	var collision := get_node_or_null("Collision") as CollisionShape3D
+	if collision != null:
+		collision.set_deferred("disabled", false)
+
+	_play_animation("Idle_A", LOCOMOTION_BLEND)
+	health_changed.emit(health, MAX_HEALTH)
+	respawned.emit()
+
+
 func respawn() -> void:
+	if not _alive:
+		return
 	global_transform = _spawn_transform
 	velocity = Vector3.ZERO
 	_touch_move = Vector2.ZERO
@@ -370,6 +465,9 @@ func respawn() -> void:
 	_coyote = 0.0
 	_anim_state = AnimState.LOCOMOTION
 	_current_locomotion = ""
+	if health != MAX_HEALTH:
+		health = MAX_HEALTH
+		health_changed.emit(health, MAX_HEALTH)
 	_play_animation("Idle_A", LOCOMOTION_BLEND)
 
 
@@ -905,7 +1003,12 @@ func _current_fire_interval() -> float:
 
 
 func _current_tracer_color() -> Color:
-	return TRACER_COLOR_SMG if _active_weapon_id() == "a" else TRACER_COLOR_DEFAULT
+	var weapon_id := _active_weapon_id()
+	if weapon_id == "a":
+		return TRACER_COLOR_SMG
+	if weapon_id == "c":
+		return TRACER_COLOR_BLASTER_C
+	return TRACER_COLOR_DEFAULT
 
 
 func _current_damage() -> int:

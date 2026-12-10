@@ -1,24 +1,31 @@
 [gd_scene format=3 uid="uid://cpl6pyephyig7"]
 
 [ext_resource type="Script" uid="uid://itopincijm51" path="res://scripts/main.gd" id="1_main"]
-[ext_resource type="PackedScene" path="res://scenes/levels/arena.tscn" id="2_arena"]
+[ext_resource type="PackedScene" path="res://scenes/levels/arena_bits.tscn" id="2_arena"]
 [ext_resource type="PackedScene" uid="uid://drhqq0kv5ksda" path="res://scenes/player/player.tscn" id="3_player"]
 [ext_resource type="Script" uid="uid://v0lbhk70synn" path="res://scripts/ui/mobile_controls.gd" id="4_controls"]
 [ext_resource type="Script" uid="uid://dxfpaqxembdvw" path="res://scripts/ui/crosshair.gd" id="5_crosshair"]
-[ext_resource type="Script" path="res://scripts/ui/weapon_hotbar.gd" id="6_hotbar"]
-[ext_resource type="Script" path="res://scripts/props/mannequin_manager.gd" id="7_mannequin_manager"]
-[ext_resource type="Script" path="res://scripts/ui/team_select.gd" id="8_team_select"]
+[ext_resource type="Script" uid="uid://vaaah74du32c" path="res://scripts/ui/weapon_hotbar.gd" id="6_hotbar"]
+[ext_resource type="Script" uid="uid://4rep1f1ttptt" path="res://scripts/props/mannequin_manager.gd" id="7_mannequin_manager"]
+[ext_resource type="Script" uid="uid://cglxbxexfh1q7" path="res://scripts/ui/team_select.gd" id="8_team_select"]
+[ext_resource type="Script" path="res://scripts/ui/health_bar.gd" id="9_health_bar"]
 
 [node name="Main" type="Node3D" unique_id=506519020]
 script = ExtResource("1_main")
 
 [node name="Arena" parent="." unique_id=1111413790 instance=ExtResource("2_arena")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00042676926, -0.008439302, 0.0014810562)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0027599335, -0.005661726, 0.00786829)
 
 [node name="Player" parent="." unique_id=402692306 instance=ExtResource("3_player")]
 
-[node name="MannequinManager" type="Node3D" parent="."]
+[node name="MannequinManager" type="Node3D" parent="." unique_id=146096700]
 script = ExtResource("7_mannequin_manager")
+
+[node name="DeathCamera" type="Camera3D" parent="."]
+position = Vector3(-8.8, 6.2, 8.8)
+fov = 68.0
+near = 0.05
+far = 80.0
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=2057129309]
 
@@ -42,16 +49,26 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("5_crosshair")
 
-[node name="WeaponHotbar" type="Control" parent="HUD"]
-mouse_filter = 0
+[node name="WeaponHotbar" type="Control" parent="HUD" unique_id=403652442]
+layout_mode = 3
+anchors_preset = 0
 script = ExtResource("6_hotbar")
 
-[node name="TeamSelect" type="Control" parent="HUD"]
+[node name="TeamSelect" type="Control" parent="HUD" unique_id=1508142663]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 0
 script = ExtResource("8_team_select")
+
+[node name="HealthBar" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 290.0
+offset_bottom = 76.0
+mouse_filter = 2
+script = ExtResource("9_health_bar")

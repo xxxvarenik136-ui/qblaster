@@ -24,6 +24,7 @@ const WEAPON_SCENES := {
 const TYPE_NAMES := {
 	"b": {"full": "ПИСТОЛЕТ", "short": "ПИСТ"},
 	"a": {"full": "ПП", "short": "ПП"},
+	"c": {"full": "БЛАСТЕР C", "short": "C"},
 }
 
 const MAX_AMMO := 60
