@@ -937,7 +937,7 @@ func _spawn_impact(position: Vector3) -> void:
 	spark.add_child(flash_light)
 
 	# Brief flash: the glow, light and core fade out together.
-	var flash_time := 0.12
+	var flash_time := 0.19
 	var tween := spark.create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(core_material, "albedo_color:a", 0.0, flash_time)
