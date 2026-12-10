@@ -113,6 +113,8 @@ var _muzzle_flash: MeshInstance3D
 var _muzzle_timer := 0.0
 var _impact_mesh: SphereMesh
 var _impact_material: StandardMaterial3D
+var _impact_glow_mesh: SphereMesh
+var _impact_glow_material: StandardMaterial3D
 
 var _aim_yaw := 0.0
 var _aim_pitch := deg_to_rad(-15.0)
@@ -774,14 +776,27 @@ func _setup_muzzle_flash() -> void:
 	_muzzle_flash.add_child(flash_light)
 
 	_impact_mesh = SphereMesh.new()
-	_impact_mesh.radius = 0.04
-	_impact_mesh.height = 0.08
+	_impact_mesh.radius = 0.045
+	_impact_mesh.height = 0.09
 	_impact_material = StandardMaterial3D.new()
 	_impact_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_impact_material.albedo_color = Color(1.0, 0.55, 0.2)
+	_impact_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_impact_material.albedo_color = Color(1.0, 0.55, 0.2, 1.0)
 	_impact_material.emission_enabled = true
 	_impact_material.emission = Color(1.0, 0.4, 0.1)
 	_impact_material.emission_energy_multiplier = 4.0
+
+	_impact_glow_mesh = SphereMesh.new()
+	_impact_glow_mesh.radius = 0.13
+	_impact_glow_mesh.height = 0.26
+	_impact_glow_material = StandardMaterial3D.new()
+	_impact_glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_impact_glow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_impact_glow_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_impact_glow_material.albedo_color = Color(1.0, 0.55, 0.2, 0.55)
+	_impact_glow_material.emission_enabled = true
+	_impact_glow_material.emission = Color(1.0, 0.5, 0.15)
+	_impact_glow_material.emission_energy_multiplier = 3.0
 
 
 func _update_firing(delta: float) -> void:
@@ -900,12 +915,36 @@ func _spawn_impact(position: Vector3) -> void:
 	if scene == null or _impact_mesh == null:
 		return
 
+	var core_material := _impact_material.duplicate() as StandardMaterial3D
 	var spark := MeshInstance3D.new()
 	spark.mesh = _impact_mesh
-	spark.material_override = _impact_material
+	spark.material_override = core_material
 	scene.add_child(spark)
 	spark.global_position = position
-	get_tree().create_timer(0.07).timeout.connect(spark.queue_free)
+
+	var glow_material := _impact_glow_material.duplicate() as StandardMaterial3D
+	var glow := MeshInstance3D.new()
+	glow.mesh = _impact_glow_mesh
+	glow.material_override = glow_material
+	glow.scale = Vector3.ONE * randf_range(0.85, 1.15)
+	spark.add_child(glow)
+
+	var flash_light := OmniLight3D.new()
+	flash_light.light_color = Color(1.0, 0.62, 0.28)
+	flash_light.light_energy = 2.4
+	flash_light.omni_range = 1.6
+	flash_light.shadow_enabled = false
+	spark.add_child(flash_light)
+
+	# Brief flash: the glow, light and core fade out together.
+	var flash_time := 0.12
+	var tween := spark.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(core_material, "albedo_color:a", 0.0, flash_time)
+	tween.tween_property(glow_material, "albedo_color:a", 0.0, flash_time)
+	tween.tween_property(glow, "scale", glow.scale * 0.45, flash_time)
+	tween.tween_property(flash_light, "light_energy", 0.0, flash_time)
+	get_tree().create_timer(flash_time + 0.02).timeout.connect(spark.queue_free)
 
 
 func _update_muzzle_flash(delta: float) -> void:
