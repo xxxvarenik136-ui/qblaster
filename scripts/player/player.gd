@@ -16,6 +16,10 @@ signal target_hit(headshot: bool)
 const InputFrame := preload("res://scripts/net/player_input_frame.gd")
 const TracerScene := preload("res://scenes/effects/bullet_tracer.tscn")
 const BulletHoleScene := preload("res://scenes/effects/bullet_hole.tscn")
+const TEAM_MODELS := {
+	"blue": preload("res://KayKit_Character_Animations_1.1/bluedygreen_manny.glb"),
+	"red": preload("res://KayKit_Character_Animations_1.1/redyelow_manny.glb"),
+}
 
 const MAX_INPUT_HISTORY := 128
 ## Default interval between shots; individual weapons override it below.
@@ -75,6 +79,7 @@ const LAND_MOVING_SPEED := 0.75
 @export var local_controller := true
 
 var team := "blue"
+var _team_model_applied := ""
 
 @export_group("Weapon")
 ## A weapon scene with `Grip`, `Muzzle` (required) and `Up` (optional) Marker3D
@@ -268,11 +273,51 @@ func set_spawn_transform(spawn: Transform3D) -> void:
 
 
 func set_team(value: String) -> void:
+	if not TEAM_MODELS.has(value):
+		return
 	team = value
+	if _team_model_applied == value:
+		return
+	_team_model_applied = value
+	_apply_team_model(value)
 
 
 func get_team() -> String:
 	return team
+
+
+func _apply_team_model(value: String) -> void:
+	if _visual_model == null or _visual_model.get_parent() == null:
+		return
+	var visual_root := _visual_model.get_parent()
+	var old_model := _visual_model
+	var model_index := old_model.get_index()
+
+	var anim_name := _animation_player.current_animation
+	var anim_position := _animation_player.current_animation_position
+
+	visual_root.remove_child(old_model)
+	old_model.queue_free()
+
+	var model_scene: PackedScene = TEAM_MODELS[value]
+	var new_model := model_scene.instantiate() as Node3D
+	new_model.name = "PlayerModel"
+	visual_root.add_child(new_model)
+	visual_root.move_child(new_model, model_index)
+
+	_visual_model = new_model
+	_skeleton = new_model.find_child("Skeleton3D", true, false) as Skeleton3D
+
+	if _fire_player != null:
+		_fire_player.stop()
+	if _fire_player != null:
+		_fire_player.root_node = _animation_player.root_node
+
+	# Reattach the weapon to the new skeleton and keep the current animation.
+	_attach_weapon()
+	_animation_player.play(anim_name if anim_name != &"" else &"Idle_A")
+	_animation_player.seek(anim_position, true)
+	_update_weapon_aim()
 
 
 func collect_weapon(weapon_id: String, ammo: int = 30) -> void:
