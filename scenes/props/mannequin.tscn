@@ -1,7 +1,8 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="PackedScene" uid="uid://csdssvv1c3w4h" path="res://KayKit_Character_Animations_1.1/Mannequin Character/characters/Mannequin_Medium.glb" id="1_model"]
 [ext_resource type="Script" path="res://scripts/props/mannequin.gd" id="2_script"]
+[ext_resource type="AnimationLibrary" path="res://assets/player_animations.res" id="3_anim"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_target"]
 radius = 0.45
@@ -49,6 +50,11 @@ material_override = SubResource("Material_ring")
 
 [node name="Model" parent="." instance=ExtResource("1_model")]
 position = Vector3(0, 0.08, 0)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+root_node = NodePath("../Model")
+libraries/ = ExtResource("3_anim")
+autoplay = "Idle_A"
 
 [node name="Shape" type="CollisionShape3D" parent="."]
 position = Vector3(0, 1.155, 0)
