@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Texture2D" path="res://2deffects/fx_robot-blow_1.png" id="1_texture"]
+[ext_resource type="Texture2D" path="res://2deffects/fx_robot-blow_2.png" id="1_texture"]
 [ext_resource type="Script" path="res://scripts/effects/robot_blow.gd" id="2_script"]
 
 [node name="RobotBlow" type="Sprite3D"]
@@ -8,8 +8,8 @@ texture = ExtResource("1_texture")
 pixel_size = 0.02
 billboard = 1
 shaded = false
-hframes = 4
-vframes = 2
+hframes = 9
+vframes = 6
 frame = 0
 script = ExtResource("2_script")
 
