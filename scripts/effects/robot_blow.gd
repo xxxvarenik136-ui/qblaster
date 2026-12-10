@@ -1,7 +1,7 @@
 extends Sprite3D
 ## Plays the 8-frame robot_blow sprite sheet once, then frees itself.
 
-@export var fps := 8.89
+@export var fps := 60.0
 
 var _elapsed := 0.0
 
