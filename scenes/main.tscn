@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://cglxbxexfh1q7" path="res://scripts/ui/team_select.gd" id="8_team_select"]
 [ext_resource type="Script" path="res://scripts/ui/health_bar.gd" id="9_health_bar"]
 [ext_resource type="PackedScene" path="res://scenes/props/wall_gun.tscn" id="10_wall_gun"]
+[ext_resource type="Script" path="res://scripts/ui/death_timer.gd" id="11_death_timer"]
 
 [node name="Main" type="Node3D" unique_id=506519020]
 script = ExtResource("1_main")
@@ -76,3 +77,16 @@ offset_right = 290.0
 offset_bottom = 76.0
 mouse_filter = 2
 script = ExtResource("9_health_bar")
+
+[node name="DeathOverlay" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="DeathTimer" type="Control" parent="DeathOverlay"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("11_death_timer")

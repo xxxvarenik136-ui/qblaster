@@ -1,13 +1,12 @@
 extends Node3D
-## Wall-mounted sentry gun. Tracks the player and fires one bullet every
-## 3 seconds; a hit deals 21 damage. Walls and props block the shot.
+## Wall-mounted sentry gun. It does not track the player: every 3 seconds it
+## fires straight ahead along its barrel. A hit deals 21 damage.
 
 const FIRE_INTERVAL := 3.0
 const DAMAGE := 21
-const MAX_RANGE := 34.0
+const MAX_DISTANCE := 60.0
 const TRACER_SPEED := 55.0
 const TRACER_COLOR := Color(1.0, 0.28, 0.16)
-const PLAYER_AIM_HEIGHT := 1.0
 const FLASH_TIME := 0.09
 const TracerScene := preload("res://scenes/effects/bullet_tracer.tscn")
 
@@ -44,36 +43,37 @@ func _process(delta: float) -> void:
 		_cooldown = FIRE_INTERVAL
 		return
 
-	var target := _player.global_position + Vector3.UP * PLAYER_AIM_HEIGHT
-	if _aim.global_position.distance_to(target) > MAX_RANGE:
-		return
-	_aim.look_at(target, Vector3.UP)
-
 	_cooldown -= delta
 	if _cooldown > 0.0:
 		return
 	_cooldown = FIRE_INTERVAL
-	if not _has_clear_shot(target):
-		return
-	_fire(target)
+	_fire_forward()
 
 
-func _has_clear_shot(target: Vector3) -> bool:
-	var query := PhysicsRayQueryParameters3D.create(_muzzle.global_position, target, 2)
-	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
-
-
-func _fire(target: Vector3) -> void:
+func _fire_forward() -> void:
 	var scene := get_tree().current_scene
 	if scene == null:
 		return
+
 	var from := _muzzle.global_position
+	var direction := -_aim.global_transform.basis.z
+	var to := from + direction * MAX_DISTANCE
+	var query := PhysicsRayQueryParameters3D.create(from, to, 1 | 2)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+
+	var end_position := to
+	var hits_player := false
+	if not hit.is_empty():
+		end_position = hit["position"]
+		hits_player = hit.get("collider") == _player
+
 	var tracer := TracerScene.instantiate()
 	scene.add_child(tracer)
-	tracer.setup(from, target, TRACER_SPEED, TRACER_COLOR)
+	tracer.setup(from, end_position, TRACER_SPEED, TRACER_COLOR)
 
-	var delay := clampf(from.distance_to(target) / TRACER_SPEED, 0.05, 0.8)
-	get_tree().create_timer(delay).timeout.connect(_apply_damage)
+	if hits_player:
+		var delay := clampf(from.distance_to(end_position) / TRACER_SPEED, 0.05, 0.8)
+		get_tree().create_timer(delay).timeout.connect(_apply_damage)
 
 	_flash = FLASH_TIME
 	if _muzzle_light != null:

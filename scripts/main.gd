@@ -8,6 +8,7 @@ extends Node3D
 @onready var _hotbar: Control = $HUD/WeaponHotbar
 @onready var _team_select: Control = $HUD/TeamSelect
 @onready var _health_bar: Control = $HUD/HealthBar
+@onready var _death_timer: Control = $DeathOverlay/DeathTimer
 @onready var _hud: CanvasLayer = $HUD
 @onready var _death_camera: Camera3D = $DeathCamera
 @onready var _player_camera: Camera3D = $Player/CameraPivot/Camera3D
@@ -36,6 +37,7 @@ func _ready() -> void:
 
 	_hotbar.setup(_inventory)
 	_health_bar.setup(_player)
+	_death_timer.setup(_player)
 	_wall_gun.setup(_player)
 	_controls.ui_blockers.append(_hotbar)
 	_controls.ui_blockers.append(_team_select)
