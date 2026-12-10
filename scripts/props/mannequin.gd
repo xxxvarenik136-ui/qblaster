@@ -1,14 +1,16 @@
 extends StaticBody3D
 ## Training dummy: takes damage, shows floating damage numbers, briefly tints
-## red when hit, reports head hits, and turns into a physics ragdoll on death.
+## red when hit, reports head hits, and blows up in a small explosion on death.
 
 const HIT_FLASH_TIME := 0.1
 const HEAD_MIN_Y := 1.72
-const RAGDOLL_HEIGHT := 2.15
+const EXPLOSION_CENTER_HEIGHT := 1.1
+const EXPLOSION_LIFETIME := 0.7
+const DEBRIS_COUNT := 12
 
-@export var max_health := 1000
+@export var max_health := 100
 
-var health := 1000
+var health := 100
 var _meshes: Array[MeshInstance3D] = []
 var _hit_overlay: StandardMaterial3D
 var _flash_left := 0.0
@@ -118,30 +120,86 @@ func _die() -> void:
 		animation_player.stop()
 
 	var model := get_node_or_null("Model") as Node3D
-	var scene_parent := get_parent()
-	if model == null or scene_parent == null:
+	if model != null:
+		model.visible = false
+
+	_spawn_mini_explosion(global_position + Vector3(0.0, EXPLOSION_CENTER_HEIGHT, 0.0))
+
+
+func _spawn_mini_explosion(center: Vector3) -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
 		return
 
-	var ragdoll := RigidBody3D.new()
-	ragdoll.name = "MannequinRagdoll"
-	ragdoll.collision_layer = 2
-	ragdoll.collision_mask = 3
-	ragdoll.mass = 55.0
+	var explosion := Node3D.new()
+	explosion.name = "MannequinExplosion"
+	scene.add_child(explosion)
+	explosion.global_position = center
 
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.45
-	capsule.height = RAGDOLL_HEIGHT
-	var ragdoll_shape := CollisionShape3D.new()
-	ragdoll_shape.shape = capsule
-	ragdoll.add_child(ragdoll_shape)
+	var flash_material := _make_glow_material(Color(1.0, 0.7, 0.3), 5.0)
+	var flash_mesh := SphereMesh.new()
+	flash_mesh.radius = 0.5
+	flash_mesh.height = 1.0
+	var flash := MeshInstance3D.new()
+	flash.mesh = flash_mesh
+	flash.material_override = flash_material
+	explosion.add_child(flash)
 
-	scene_parent.add_child(ragdoll)
-	ragdoll.global_position = global_position + Vector3(0.0, RAGDOLL_HEIGHT * 0.5, 0.0)
-	model.reparent(ragdoll, true)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.55, 0.2)
+	light.light_energy = 6.0
+	light.omni_range = 5.0
+	light.shadow_enabled = false
+	explosion.add_child(light)
 
-	ragdoll.linear_velocity = Vector3(
-		randf_range(-0.5, 0.5), 0.7, randf_range(-0.5, 0.5)
-	)
-	ragdoll.angular_velocity = Vector3(
-		randf_range(2.2, 3.8), randf_range(-1.0, 1.0), randf_range(-1.8, 1.8)
-	)
+	var ring_material := _make_glow_material(Color(1.0, 0.6, 0.25), 2.5)
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.8
+	ring_mesh.outer_radius = 1.0
+	ring_mesh.rings = 24
+	ring_mesh.ring_segments = 8
+	var ring := MeshInstance3D.new()
+	ring.mesh = ring_mesh
+	ring.material_override = ring_material
+	ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	ring.scale = Vector3.ONE * 0.2
+	explosion.add_child(ring)
+
+	var debris_material := _make_glow_material(Color(1.0, 0.8, 0.4), 3.0)
+	var debris_mesh := BoxMesh.new()
+	debris_mesh.size = Vector3.ONE * 0.08
+
+	var tween := explosion.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(flash, "scale", Vector3.ONE * 1.6, 0.35)
+	tween.tween_property(flash_material, "albedo_color:a", 0.0, 0.35)
+	tween.tween_property(light, "light_energy", 0.0, 0.4)
+	tween.tween_property(ring, "scale", Vector3.ONE * 2.6, 0.4)
+	tween.tween_property(ring_material, "albedo_color:a", 0.0, 0.4)
+	tween.tween_property(debris_material, "albedo_color:a", 0.0, 0.45).set_delay(0.2)
+
+	for i in DEBRIS_COUNT:
+		var piece := MeshInstance3D.new()
+		piece.mesh = debris_mesh
+		piece.material_override = debris_material
+		explosion.add_child(piece)
+		var direction := Vector3(
+			randf_range(-1.0, 1.0), randf_range(0.3, 1.0), randf_range(-1.0, 1.0)
+		).normalized()
+		tween.tween_property(piece, "position", direction * randf_range(0.8, 1.6), 0.5).set_trans(
+			Tween.TRANS_QUAD
+		).set_ease(Tween.EASE_OUT)
+
+	get_tree().create_timer(EXPLOSION_LIFETIME).timeout.connect(explosion.queue_free)
+
+
+func _make_glow_material(color: Color, energy: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.albedo_color = color
+	material.emission_enabled = true
+	material.emission = color
+	material.emission_energy_multiplier = energy
+	return material
