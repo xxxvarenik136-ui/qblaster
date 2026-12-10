@@ -102,7 +102,7 @@ func _draw() -> void:
 	_draw_team_button(buttons[0], "BLUE", BLUE_COLOR, font)
 	_draw_team_button(buttons[1], "RED", RED_COLOR, font)
 
-	var hint := "Цвет выбранной команды будет у твоего союзника"
+	var hint := "Цвет команды будет у игрока и союзника"
 	var hint_size := int(clampf(size.y * 0.022, 13.0, 20.0))
 	var hint_width := font.get_string_size(
 		hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hint_size

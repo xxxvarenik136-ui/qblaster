@@ -29,11 +29,13 @@ func _ready() -> void:
 	_controls.ui_blockers.append(_hotbar)
 	_controls.ui_blockers.append(_team_select)
 	_player.set_physics_process(false)
+	_player.set_selection_hidden(true)
 
 
 func _on_team_selected(team: String) -> void:
 	_player.set_team(team)
 	_player.set_physics_process(true)
+	_player.set_selection_hidden(false)
 	_mannequin_manager.start_with_team(team)
 
 

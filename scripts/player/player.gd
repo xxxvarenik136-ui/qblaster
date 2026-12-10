@@ -286,6 +286,15 @@ func get_team() -> String:
 	return team
 
 
+func set_selection_hidden(hidden: bool) -> void:
+	var visual_root := get_node_or_null("VisualRoot") as Node3D
+	if visual_root != null:
+		visual_root.visible = not hidden
+	var collision := get_node_or_null("Collision") as CollisionShape3D
+	if collision != null:
+		collision.set_deferred("disabled", hidden)
+
+
 func _apply_team_model(value: String) -> void:
 	if _visual_model == null or _visual_model.get_parent() == null:
 		return
@@ -295,6 +304,7 @@ func _apply_team_model(value: String) -> void:
 
 	var anim_name := _animation_player.current_animation
 	var anim_position := _animation_player.current_animation_position
+	_animation_player.stop()
 
 	visual_root.remove_child(old_model)
 	old_model.queue_free()
@@ -308,10 +318,14 @@ func _apply_team_model(value: String) -> void:
 	_visual_model = new_model
 	_skeleton = new_model.find_child("Skeleton3D", true, false) as Skeleton3D
 
+	# AnimationPlayer caches its root node. Force it to resolve the new model.
+	var animation_root := _animation_player.root_node
+	_animation_player.root_node = NodePath("")
+	_animation_player.root_node = animation_root
 	if _fire_player != null:
 		_fire_player.stop()
-	if _fire_player != null:
-		_fire_player.root_node = _animation_player.root_node
+		_fire_player.root_node = NodePath("")
+		_fire_player.root_node = animation_root
 
 	# Reattach the weapon to the new skeleton and keep the current animation.
 	_attach_weapon()
