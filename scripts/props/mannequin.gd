@@ -1,4 +1,7 @@
 extends StaticBody3D
+
+signal died
+
 ## Training dummy: takes damage, shows floating damage numbers, briefly tints
 ## red when hit, reports head hits, and blows up in a small explosion on death.
 
@@ -124,6 +127,7 @@ func _die() -> void:
 		model.visible = false
 
 	_spawn_mini_explosion(global_position + Vector3(0.0, EXPLOSION_CENTER_HEIGHT, 0.0))
+	died.emit()
 
 
 func _spawn_mini_explosion(center: Vector3) -> void:
