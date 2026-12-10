@@ -24,6 +24,11 @@ const WEAPON_FIRE_INTERVALS := {
 	"b": 0.24, # Pistol: half the base rate.
 	"a": 0.08, # SMG: 1.5x faster than the base rate.
 }
+const DEFAULT_WEAPON_DAMAGE := 10
+const WEAPON_DAMAGE := {
+	"b": 10, # Pistol.
+	"a": 6, # SMG.
+}
 const TRACER_COLOR_DEFAULT := Color(0.4, 0.86, 1.0)
 const TRACER_COLOR_SMG := Color(1.0, 0.82, 0.18)
 const FIRE_RAISE_TIME := 0.08
@@ -834,6 +839,10 @@ func _current_tracer_color() -> Color:
 	return TRACER_COLOR_SMG if _active_weapon_id() == "a" else TRACER_COLOR_DEFAULT
 
 
+func _current_damage() -> int:
+	return int(WEAPON_DAMAGE.get(_active_weapon_id(), DEFAULT_WEAPON_DAMAGE))
+
+
 func _try_fire() -> bool:
 	var inventory := get_node_or_null("WeaponInventory")
 	if inventory == null or not inventory.has_method("consume_ammo"):
@@ -876,10 +885,11 @@ func _fire_shot() -> void:
 		var headshot := false
 		if is_target and collider.has_method("is_headshot"):
 			headshot = bool(collider.call("is_headshot", hit_position))
+		var damage := _current_damage()
 		var delay := clampf(muzzle_position.distance_to(end_position) / TRACER_SPEED, 0.015, 0.7)
 		get_tree().create_timer(delay).timeout.connect(
 			_spawn_hit_effects.bind(
-				hit_position, hit_normal, with_decal, collider, is_target, headshot
+				hit_position, hit_normal, with_decal, collider, is_target, headshot, damage
 			)
 		)
 
@@ -906,14 +916,18 @@ func _spawn_hit_effects(
 	with_decal: bool,
 	target: Node,
 	is_target: bool,
-	headshot: bool
+	headshot: bool,
+	damage: int
 ) -> void:
 	_spawn_impact(position)
 	if with_decal:
 		_spawn_bullet_hole(position, normal)
 	if is_target:
-		if target != null and is_instance_valid(target) and target.has_method("flash_hit"):
-			target.call("flash_hit")
+		if target != null and is_instance_valid(target):
+			if target.has_method("flash_hit"):
+				target.call("flash_hit")
+			if target.has_method("take_damage"):
+				target.call("take_damage", damage, position)
 		target_hit.emit(headshot)
 
 
