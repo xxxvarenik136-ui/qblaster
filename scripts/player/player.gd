@@ -1,4 +1,7 @@
 extends CharacterBody3D
+
+signal target_hit(headshot: bool)
+
 ## Quake-like player controller.
 ##
 ## Networking design:
@@ -869,9 +872,15 @@ func _fire_shot() -> void:
 		var hit_normal: Vector3 = hit["normal"]
 		var collider := hit.get("collider") as Node
 		var with_decal := collider != null and collider.is_in_group("bullet_decal")
+		var is_target := collider != null and collider.is_in_group("target")
+		var headshot := false
+		if is_target and collider.has_method("is_headshot"):
+			headshot = bool(collider.call("is_headshot", hit_position))
 		var delay := clampf(muzzle_position.distance_to(end_position) / TRACER_SPEED, 0.015, 0.7)
 		get_tree().create_timer(delay).timeout.connect(
-			_spawn_hit_effects.bind(hit_position, hit_normal, with_decal)
+			_spawn_hit_effects.bind(
+				hit_position, hit_normal, with_decal, collider, is_target, headshot
+			)
 		)
 
 	if _muzzle_flash != null and muzzle_marker != null:
@@ -894,11 +903,18 @@ func _spawn_tracer(from: Vector3, to: Vector3, color: Color) -> void:
 func _spawn_hit_effects(
 	position: Vector3,
 	normal: Vector3,
-	with_decal: bool
+	with_decal: bool,
+	target: Node,
+	is_target: bool,
+	headshot: bool
 ) -> void:
 	_spawn_impact(position)
 	if with_decal:
 		_spawn_bullet_hole(position, normal)
+	if is_target:
+		if target != null and is_instance_valid(target) and target.has_method("flash_hit"):
+			target.call("flash_hit")
+		target_hit.emit(headshot)
 
 
 func _spawn_bullet_hole(position: Vector3, normal: Vector3) -> void:
