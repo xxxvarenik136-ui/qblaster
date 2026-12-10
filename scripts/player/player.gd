@@ -1033,11 +1033,16 @@ func _fire_shot() -> void:
 	var from := _camera.global_position
 	var to := from + camera_forward * 100.0
 	var muzzle_marker: Node3D = null
+	var grip_marker: Node3D = null
 	if _weapon != null:
 		muzzle_marker = _weapon.find_child("Muzzle", true, false) as Node3D
-	var muzzle_position := from + camera_forward * 0.6
-	if muzzle_marker != null:
-		muzzle_position = muzzle_marker.global_position
+		grip_marker = _weapon.find_child("Grip", true, false) as Node3D
+	# Bullets leave the hand at the gun's grip, not from the character's head.
+	var shot_origin := from + camera_forward * 0.6
+	if grip_marker != null:
+		shot_origin = grip_marker.global_position
+	elif muzzle_marker != null:
+		shot_origin = muzzle_marker.global_position
 
 	var query := PhysicsRayQueryParameters3D.create(from, to, 2)
 	query.exclude = [get_rid()]
@@ -1046,7 +1051,7 @@ func _fire_shot() -> void:
 	if not hit.is_empty():
 		end_position = hit["position"]
 
-	_spawn_tracer(muzzle_position, end_position, _current_tracer_color())
+	_spawn_tracer(shot_origin, end_position, _current_tracer_color())
 
 	if not hit.is_empty():
 		var hit_position: Vector3 = hit["position"]
@@ -1064,7 +1069,7 @@ func _fire_shot() -> void:
 		if is_enemy and collider.has_method("is_headshot"):
 			headshot = bool(collider.call("is_headshot", hit_position))
 		var damage := _current_damage()
-		var delay := clampf(muzzle_position.distance_to(end_position) / TRACER_SPEED, 0.015, 0.7)
+		var delay := clampf(shot_origin.distance_to(end_position) / TRACER_SPEED, 0.015, 0.7)
 		get_tree().create_timer(delay).timeout.connect(
 			_spawn_hit_effects.bind(
 				hit_position, hit_normal, with_decal, collider, is_enemy, headshot, damage

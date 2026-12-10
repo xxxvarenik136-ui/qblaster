@@ -58,6 +58,10 @@ jump={
 
 pointing/emulate_touch_from_mouse=true
 
+[gui]
+
+theme/custom_font="res://LilitaOne-Regular.ttf"
+
 [layer_names]
 
 3d_physics/layer_1="player"

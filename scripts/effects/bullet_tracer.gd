@@ -2,11 +2,11 @@ extends Node3D
 ## Fast emissive bullet tracer.
 ##
 ## The node is oriented so local -Z points along the shot. Meshes stretch
-## backwards along +Z from the bright tip, so the streak sweeps from the muzzle
-## to the hit point and frees itself on arrival.
+## backwards along +Z from the bright tip, so the streak sweeps from the
+## weapon grip to the hit point and frees itself on arrival.
 
 ## The trail grows up to this length as the bullet travels. At spawn it is
-## collapsed at the muzzle, so it can never stretch backwards through the
+## collapsed at the gun's grip, so it can never stretch backwards through the
 ## player's head/body.
 const TRAIL_GROW_LENGTH := 2.55
 
