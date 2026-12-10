@@ -6,6 +6,8 @@ extends Node3D
 @onready var _controls: Control = $HUD/MobileControls
 @onready var _crosshair: Control = $HUD/Crosshair
 @onready var _hotbar: Control = $HUD/WeaponHotbar
+@onready var _team_select: Control = $HUD/TeamSelect
+@onready var _mannequin_manager: Node3D = $MannequinManager
 @onready var _inventory: Node = $Player/WeaponInventory
 @onready var _spawn: Marker3D = $Arena/Spawn
 
@@ -21,9 +23,18 @@ func _ready() -> void:
 	_controls.fire_pressed.connect(_player.start_firing)
 	_controls.fire_released.connect(_player.stop_firing)
 	_player.target_hit.connect(_on_target_hit)
+	_team_select.team_selected.connect(_on_team_selected)
 
 	_hotbar.setup(_inventory)
 	_controls.ui_blockers.append(_hotbar)
+	_controls.ui_blockers.append(_team_select)
+	_player.set_physics_process(false)
+
+
+func _on_team_selected(team: String) -> void:
+	_player.set_team(team)
+	_player.set_physics_process(true)
+	_mannequin_manager.start_with_team(team)
 
 
 func _on_target_hit(headshot: bool) -> void:

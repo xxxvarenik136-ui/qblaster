@@ -14,6 +14,7 @@ const DEBRIS_COUNT := 12
 @export var max_health := 100
 
 var health := 100
+var team := ""
 var _meshes: Array[MeshInstance3D] = []
 var _hit_overlay: StandardMaterial3D
 var _flash_left := 0.0
@@ -43,8 +44,22 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
-func take_damage(amount: int, hit_position: Vector3) -> void:
+func set_team(value: String) -> void:
+	team = value
+
+
+func get_team() -> String:
+	return team
+
+
+func is_enemy_of(other_team: String) -> bool:
+	return team != "" and other_team != "" and team != other_team
+
+
+func take_damage(amount: int, hit_position: Vector3, attacker_team := "") -> void:
 	if _dead or amount <= 0:
+		return
+	if attacker_team != "" and attacker_team == team:
 		return
 	health = maxi(health - amount, 0)
 	_spawn_damage_text(amount, hit_position)

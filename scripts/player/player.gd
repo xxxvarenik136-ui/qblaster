@@ -74,6 +74,8 @@ const LAND_MOVING_SPEED := 0.75
 ## Remote proxies and server-driven players keep this disabled.
 @export var local_controller := true
 
+var team := "blue"
+
 @export_group("Weapon")
 ## A weapon scene with `Grip`, `Muzzle` (required) and `Up` (optional) Marker3D
 ## children. The player computes the hand transform from those markers, so no
@@ -263,6 +265,14 @@ func request_jump() -> void:
 func set_spawn_transform(spawn: Transform3D) -> void:
 	_spawn_transform = spawn
 	global_transform = spawn
+
+
+func set_team(value: String) -> void:
+	team = value
+
+
+func get_team() -> String:
+	return team
 
 
 func collect_weapon(weapon_id: String, ammo: int = 30) -> void:
@@ -882,14 +892,20 @@ func _fire_shot() -> void:
 		var collider := hit.get("collider") as Node
 		var with_decal := collider != null and collider.is_in_group("bullet_decal")
 		var is_target := collider != null and collider.is_in_group("target")
+		var is_enemy := false
+		if is_target:
+			if collider.has_method("is_enemy_of"):
+				is_enemy = bool(collider.call("is_enemy_of", team))
+			else:
+				is_enemy = true
 		var headshot := false
-		if is_target and collider.has_method("is_headshot"):
+		if is_enemy and collider.has_method("is_headshot"):
 			headshot = bool(collider.call("is_headshot", hit_position))
 		var damage := _current_damage()
 		var delay := clampf(muzzle_position.distance_to(end_position) / TRACER_SPEED, 0.015, 0.7)
 		get_tree().create_timer(delay).timeout.connect(
 			_spawn_hit_effects.bind(
-				hit_position, hit_normal, with_decal, collider, is_target, headshot, damage
+				hit_position, hit_normal, with_decal, collider, is_enemy, headshot, damage
 			)
 		)
 
@@ -915,19 +931,19 @@ func _spawn_hit_effects(
 	normal: Vector3,
 	with_decal: bool,
 	target: Node,
-	is_target: bool,
+	is_enemy: bool,
 	headshot: bool,
 	damage: int
 ) -> void:
 	_spawn_impact(position)
 	if with_decal:
 		_spawn_bullet_hole(position, normal)
-	if is_target:
+	if is_enemy:
 		if target != null and is_instance_valid(target):
 			if target.has_method("flash_hit"):
 				target.call("flash_hit")
 			if target.has_method("take_damage"):
-				target.call("take_damage", damage, position)
+				target.call("take_damage", damage, position, team)
 		target_hit.emit(headshot)
 
 

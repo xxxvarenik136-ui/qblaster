@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://dxfpaqxembdvw" path="res://scripts/ui/crosshair.gd" id="5_crosshair"]
 [ext_resource type="Script" path="res://scripts/ui/weapon_hotbar.gd" id="6_hotbar"]
 [ext_resource type="Script" path="res://scripts/props/mannequin_manager.gd" id="7_mannequin_manager"]
+[ext_resource type="Script" path="res://scripts/ui/team_select.gd" id="8_team_select"]
 
 [node name="Main" type="Node3D" unique_id=506519020]
 script = ExtResource("1_main")
@@ -44,3 +45,13 @@ script = ExtResource("5_crosshair")
 [node name="WeaponHotbar" type="Control" parent="HUD"]
 mouse_filter = 0
 script = ExtResource("6_hotbar")
+
+[node name="TeamSelect" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+script = ExtResource("8_team_select")

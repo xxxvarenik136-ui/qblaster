@@ -1,0 +1,61 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="PackedScene" uid="uid://cqgolmj1qpbol" path="res://KayKit_Character_Animations_1.1/redyelow_manny.glb" id="1_model"]
+[ext_resource type="Script" path="res://scripts/props/mannequin.gd" id="2_script"]
+[ext_resource type="AnimationLibrary" path="res://assets/player_animations.res" id="3_anim"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_target"]
+radius = 0.45
+height = 2.15
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_base"]
+top_radius = 0.58
+bottom_radius = 0.64
+height = 0.08
+radial_segments = 32
+rings = 1
+
+[sub_resource type="TorusMesh" id="TorusMesh_ring"]
+inner_radius = 0.54
+outer_radius = 0.59
+rings = 32
+ring_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="Material_base"]
+albedo_color = Color(0.06, 0.075, 0.095, 1)
+metallic = 0.75
+roughness = 0.3
+
+[sub_resource type="StandardMaterial3D" id="Material_ring"]
+albedo_color = Color(0.25, 0.09, 0.02, 1)
+emission_enabled = true
+emission = Color(1.0, 0.45, 0.12, 1)
+emission_energy_multiplier = 2.2
+roughness = 0.35
+
+[node name="Mannequin" type="StaticBody3D" groups=["target"]]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("2_script")
+
+[node name="Base" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.04, 0)
+mesh = SubResource("CylinderMesh_base")
+material_override = SubResource("Material_base")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.085, 0)
+mesh = SubResource("TorusMesh_ring")
+material_override = SubResource("Material_ring")
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+position = Vector3(0, 0.08, 0)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+root_node = NodePath("../Model")
+libraries/ = ExtResource("3_anim")
+autoplay = "Idle_A"
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.155, 0)
+shape = SubResource("CapsuleShape3D_target")
