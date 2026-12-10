@@ -1,0 +1,42 @@
+[gd_scene format=3 uid="uid://cpl6pyephyig7"]
+
+[ext_resource type="Script" uid="uid://itopincijm51" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/levels/arena.tscn" id="2_arena"]
+[ext_resource type="PackedScene" uid="uid://drhqq0kv5ksda" path="res://scenes/player/player.tscn" id="3_player"]
+[ext_resource type="Script" uid="uid://v0lbhk70synn" path="res://scripts/ui/mobile_controls.gd" id="4_controls"]
+[ext_resource type="Script" uid="uid://dxfpaqxembdvw" path="res://scripts/ui/crosshair.gd" id="5_crosshair"]
+[ext_resource type="Script" path="res://scripts/ui/weapon_hotbar.gd" id="6_hotbar"]
+
+[node name="Main" type="Node3D" unique_id=506519020]
+script = ExtResource("1_main")
+
+[node name="Arena" parent="." unique_id=1111413790 instance=ExtResource("2_arena")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00042676926, -0.008439302, 0.0014810562)
+
+[node name="Player" parent="." unique_id=402692306 instance=ExtResource("3_player")]
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=2057129309]
+
+[node name="MobileControls" type="Control" parent="HUD" unique_id=313916032]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_controls")
+
+[node name="Crosshair" type="Control" parent="HUD" unique_id=1682533758]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_crosshair")
+
+[node name="WeaponHotbar" type="Control" parent="HUD"]
+mouse_filter = 0
+script = ExtResource("6_hotbar")

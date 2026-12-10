@@ -1,0 +1,75 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/effects/bullet_tracer.gd" id="1_tracer"]
+
+[sub_resource type="StandardMaterial3D" id="CoreMaterial"]
+shading_mode = 0
+albedo_color = Color(0.86, 0.97, 1, 1)
+emission_enabled = true
+emission = Color(0.6, 0.92, 1, 1)
+emission_energy_multiplier = 9.0
+
+[sub_resource type="StandardMaterial3D" id="GlowMaterial"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.25, 0.78, 1, 0.32)
+emission_enabled = true
+emission = Color(0.18, 0.68, 1, 1)
+emission_energy_multiplier = 4.0
+
+[sub_resource type="CylinderMesh" id="CoreTrailMesh"]
+top_radius = 0.0
+bottom_radius = 0.045
+height = 2.4
+radial_segments = 10
+rings = 1
+
+[sub_resource type="CylinderMesh" id="GlowTrailMesh"]
+top_radius = 0.0
+bottom_radius = 0.105
+height = 2.55
+radial_segments = 10
+rings = 1
+
+[sub_resource type="SphereMesh" id="TipMesh"]
+radius = 0.09
+height = 0.18
+radial_segments = 12
+rings = 6
+
+[node name="BulletTracer" type="Node3D"]
+script = ExtResource("1_tracer")
+
+[node name="Trail" type="Node3D" parent="."]
+
+[node name="GlowTrail" type="MeshInstance3D" parent="Trail"]
+position = Vector3(0, 0, 1.275)
+rotation_degrees = Vector3(90, 0, 0)
+mesh = SubResource("GlowTrailMesh")
+material_override = SubResource("GlowMaterial")
+cast_shadow = 0
+
+[node name="CoreTrail" type="MeshInstance3D" parent="Trail"]
+position = Vector3(0, 0, 1.2)
+rotation_degrees = Vector3(90, 0, 0)
+mesh = SubResource("CoreTrailMesh")
+material_override = SubResource("CoreMaterial")
+cast_shadow = 0
+
+[node name="Tip" type="MeshInstance3D" parent="."]
+mesh = SubResource("TipMesh")
+material_override = SubResource("CoreMaterial")
+cast_shadow = 0
+
+[node name="GlowTip" type="MeshInstance3D" parent="."]
+mesh = SubResource("TipMesh")
+scale = Vector3(1.8, 1.8, 1.8)
+material_override = SubResource("GlowMaterial")
+cast_shadow = 0
+
+[node name="Light" type="OmniLight3D" parent="."]
+light_color = Color(0.42, 0.85, 1, 1)
+light_energy = 1.1
+omni_range = 2.4

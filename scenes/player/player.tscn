@@ -1,0 +1,48 @@
+[gd_scene format=3 uid="uid://drhqq0kv5ksda"]
+
+[ext_resource type="Script" uid="uid://n0j12qgyd2li" path="res://scripts/player/player.gd" id="1_player"]
+[ext_resource type="PackedScene" uid="uid://csdssvv1c3w4h" path="res://KayKit_Character_Animations_1.1/Mannequin Character/characters/Mannequin_Medium.glb" id="2_model"]
+[ext_resource type="AnimationLibrary" path="res://assets/player_animations.res" id="3_anim"]
+[ext_resource type="Script" path="res://scripts/weapons/weapon_inventory.gd" id="4_inventory"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
+radius = 0.42
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_camera"]
+radius = 0.3
+
+[node name="Player" type="CharacterBody3D" unique_id=227445622]
+collision_mask = 2
+script = ExtResource("1_player")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=447603157]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("CapsuleShape3D_player")
+
+[node name="VisualRoot" type="Node3D" parent="." unique_id=1113304259]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="PlayerModel" parent="VisualRoot" unique_id=1712359959 instance=ExtResource("2_model")]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="VisualRoot" unique_id=1854704547]
+root_node = NodePath("../PlayerModel")
+libraries/ = ExtResource("3_anim")
+
+[node name="CameraPivot" type="Node3D" parent="." unique_id=815384500]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+
+[node name="CameraShapeCast" type="ShapeCast3D" parent="CameraPivot"]
+shape = SubResource("SphereShape3D_camera")
+target_position = Vector3(1.15, 0.32, 2.85)
+collision_mask = 2
+enabled = true
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot" unique_id=1036397553]
+position = Vector3(1.15, 0.32, 2.85)
+current = true
+fov = 76.0
+near = 0.05
+far = 80.0
+
+[node name="WeaponInventory" type="Node" parent="."]
+script = ExtResource("4_inventory")

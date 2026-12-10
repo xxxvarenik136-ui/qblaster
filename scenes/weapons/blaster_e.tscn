@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://blastersModel/Models/GLTF format/blasterE.glb" id="1_6lf62"]
+
+[node name="BlasterE" type="Node3D" unique_id=748815200]
+
+[node name="Model" type="Node3D" parent="." unique_id=166180241 instance=ExtResource("1_6lf62")]
+
+[node name="Grip" type="Marker3D" parent="." unique_id=1449823380]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, -0.10250001, -0.50250006)
+
+[node name="Muzzle" type="Marker3D" parent="." unique_id=496015856]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0, 0.55499995)
+
+[node name="Up" type="Marker3D" parent="." unique_id=258444446]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0.20500001, -0.15000004)
