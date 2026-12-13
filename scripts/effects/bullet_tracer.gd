@@ -12,6 +12,8 @@ const TRAIL_GROW_LENGTH := 2.55
 
 @export var speed := 150.0
 
+static var _tint_cache: Dictionary = {}
+
 var _direction := Vector3.FORWARD
 var _remaining := 0.0
 var _started := false
@@ -72,12 +74,19 @@ func _tint_mesh(node_name: String, albedo: Color, emission: Color) -> void:
 	var mesh := get_node_or_null(node_name) as MeshInstance3D
 	if mesh == null:
 		return
-	var material := mesh.material_override as StandardMaterial3D
-	if material == null:
-		return
-	var tinted := material.duplicate() as StandardMaterial3D
-	tinted.albedo_color = albedo
-	tinted.emission = emission
+
+	# Traces are spawned very often by the SMG. Reuse one tinted material per
+	# node and weapon color instead of duplicating four materials per shot.
+	var key := "%s|%s|%s" % [node_name, albedo.to_html(), emission.to_html()]
+	var tinted := _tint_cache.get(key) as StandardMaterial3D
+	if tinted == null:
+		var material := mesh.material_override as StandardMaterial3D
+		if material == null:
+			return
+		tinted = material.duplicate() as StandardMaterial3D
+		tinted.albedo_color = albedo
+		tinted.emission = emission
+		_tint_cache[key] = tinted
 	mesh.material_override = tinted
 
 

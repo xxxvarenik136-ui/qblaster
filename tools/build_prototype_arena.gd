@@ -9,6 +9,7 @@ const CUBE_SMALL := preload("res://KayKit_Prototype_Bits_1.1_FREE/Assets/gltf/Pr
 const PALLET := preload("res://KayKit_Prototype_Bits_1.1_FREE/Assets/gltf/Pallet_Small_Decorated_A.gltf")
 const PICKUP_A := preload("res://scenes/pickups/weapon_pickup_a.tscn")
 const PICKUP_C := preload("res://scenes/pickups/weapon_pickup_c.tscn")
+const FLOOR_SHADOWS := preload("res://scripts/level/floor_shadows.gd")
 
 
 func _initialize() -> void:
@@ -114,7 +115,7 @@ func _add_camera_ceiling(root: Node3D) -> void:
 	body.owner = root
 
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(20.0, 0.2, 20.0)
+	shape.size = Vector3(60.0, 0.2, 60.0)
 	var collision := CollisionShape3D.new()
 	collision.name = "Collision"
 	collision.position = Vector3(0.0, 3.9, 0.0)
@@ -128,6 +129,7 @@ func _add_floor(root: Node3D) -> void:
 	floor_body.name = "Floor"
 	floor_body.collision_layer = 2
 	floor_body.collision_mask = 1
+	floor_body.set_script(FLOOR_SHADOWS)
 	root.add_child(floor_body)
 	floor_body.owner = root
 
@@ -189,7 +191,7 @@ func _add_wall_side(
 		wall.owner = root
 
 		var collision := CollisionShape3D.new()
-		collision.position = position
+		collision.position = position + Vector3(0.0, 2.0, 0.0)
 		collision.rotation.y = angle
 		collision.shape = wall_shape
 		body.add_child(collision)

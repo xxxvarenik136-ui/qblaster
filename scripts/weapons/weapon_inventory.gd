@@ -24,11 +24,12 @@ const WEAPON_SCENES := {
 const TYPE_NAMES := {
 	"b": {"full": "ПИСТОЛЕТ", "short": "ПИСТ"},
 	"a": {"full": "ПП", "short": "ПП"},
-	"c": {"full": "БЛАСТЕР C", "short": "C"},
+	"c": {"full": "3ПП", "short": "3ПП"},
 }
 
 const MAX_AMMO := 60
 const START_AMMO := 30
+const FALLBACK_WEAPON_ID := "b"
 
 var slots: Array[Dictionary] = []
 var active_index := 0
@@ -60,22 +61,26 @@ func collect(weapon_id: String, amount: int = START_AMMO) -> void:
 		return
 
 	var slot: Dictionary = slots[index]
+	var was_owned := bool(slot["owned"])
 	var infinite := bool(slot.get("infinite", false))
-	if not slot["owned"]:
+	if not was_owned:
 		slot["owned"] = true
-		slot["ammo"] = 0 if infinite else mini(amount, slot["max_ammo"])
+		slot["ammo"] = 0 if infinite else mini(maxi(amount, 0), slot["max_ammo"])
 	elif not infinite:
-		slot["ammo"] = mini(int(slot["ammo"]) + amount, slot["max_ammo"])
+		slot["ammo"] = mini(int(slot["ammo"]) + maxi(amount, 0), slot["max_ammo"])
 
-	# A picked-up weapon goes straight into the hands.
-	equip_slot(index)
-	changed.emit()
+	# Only auto-equip a newly acquired weapon; picking up ammo for an owned
+	# weapon leaves the current selection intact.
+	if not was_owned and _can_equip_slot(slot):
+		equip_slot(index)
+	else:
+		changed.emit()
 
 
 func equip_slot(index: int) -> void:
 	if index < 0 or index >= slots.size():
 		return
-	if not slots[index]["owned"]:
+	if not _can_equip_slot(slots[index]):
 		return
 	if index == active_index:
 		changed.emit()
@@ -102,7 +107,8 @@ func active_slot() -> Dictionary:
 	return slots[active_index]
 
 
-## Future shooting hook. Consumes ammo from the currently equipped weapon.
+## Consumes ammo from the currently equipped weapon and falls back to the
+## starter pistol when ammo runs out.
 func consume_ammo(amount: int = 1) -> bool:
 	var slot := active_slot()
 	if slot.is_empty():
@@ -110,10 +116,31 @@ func consume_ammo(amount: int = 1) -> bool:
 	if bool(slot.get("infinite", false)):
 		return true
 	if int(slot["ammo"]) < amount:
+		if int(slot["ammo"]) <= 0:
+			_equip_fallback_weapon()
 		return false
 	slot["ammo"] = int(slot["ammo"]) - amount
 	changed.emit()
+	if int(slot["ammo"]) <= 0:
+		# Defer switching to the pistol so the caller finishes firing this
+		# final shot with the active weapon's stats and muzzle.
+		_equip_fallback_weapon.call_deferred()
 	return true
+
+
+func _can_equip_slot(slot: Dictionary) -> bool:
+	if not bool(slot.get("owned", false)):
+		return false
+	return bool(slot.get("infinite", false)) or int(slot.get("ammo", 0)) > 0
+
+
+func _equip_fallback_weapon() -> void:
+	var current := active_slot()
+	if not current.is_empty() and _can_equip_slot(current):
+		return
+	var fallback_index := find_slot(FALLBACK_WEAPON_ID)
+	if fallback_index >= 0 and fallback_index != active_index:
+		equip_slot(fallback_index)
 
 
 func add_ammo(weapon_id: String, amount: int) -> void:

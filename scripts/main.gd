@@ -8,6 +8,7 @@ extends Node3D
 @onready var _hotbar: Control = $HUD/WeaponHotbar
 @onready var _team_select: Control = $HUD/TeamSelect
 @onready var _health_bar: Control = $HUD/HealthBar
+@onready var _low_health_vignette: Control = $HUD/LowHealthVignette
 @onready var _death_timer: Control = $DeathOverlay/DeathTimer
 @onready var _hud: CanvasLayer = $HUD
 @onready var _death_camera: Camera3D = $DeathCamera
@@ -22,6 +23,11 @@ func _ready() -> void:
 	var spawn := _spawn.global_transform
 	spawn.basis = Basis(Vector3.UP, _spawn.rotation.y)
 	_player.set_spawn_transform(spawn)
+	_player.touch_look_sensitivity *= GameSettings.look_sensitivity
+	_crosshair.length = GameSettings.crosshair_length
+	_crosshair.thickness = GameSettings.crosshair_thickness
+	_crosshair.base_color = GameSettings.crosshair_color
+	_crosshair.queue_redraw()
 
 	_controls.move_changed.connect(_player.set_move_input)
 	_controls.look_changed.connect(_player.add_look_input)
@@ -37,6 +43,7 @@ func _ready() -> void:
 
 	_hotbar.setup(_inventory)
 	_health_bar.setup(_player)
+	_low_health_vignette.setup(_player)
 	_death_timer.setup(_player)
 	_wall_gun.setup(_player)
 	_controls.ui_blockers.append(_hotbar)

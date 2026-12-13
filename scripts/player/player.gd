@@ -19,6 +19,13 @@ signal respawned
 const InputFrame := preload("res://scripts/net/player_input_frame.gd")
 const TracerScene := preload("res://scenes/effects/bullet_tracer.tscn")
 const BulletHoleScene := preload("res://scenes/effects/bullet_hole.tscn")
+const ImpactSparksScene := preload("res://scenes/effects/impact_sparks.tscn")
+const MuzzleFlashScene := preload("res://scenes/effects/muzzle_flash.tscn")
+const BlasterBShotSounds := [
+	preload("res://sounds/guns/BlasterB/shotB1.wav"),
+	preload("res://sounds/guns/BlasterB/shot2B.wav"),
+	preload("res://sounds/guns/BlasterB/shot3B.wav"),
+]
 const TEAM_MODELS := {
 	"blue": preload("res://KayKit_Character_Animations_1.1/bluedygreen_manny.glb"),
 	"red": preload("res://KayKit_Character_Animations_1.1/redyelow_manny.glb"),
@@ -30,11 +37,28 @@ const DEFAULT_FIRE_INTERVAL := 0.12
 const WEAPON_FIRE_INTERVALS := {
 	"b": 0.24, # Pistol: half the base rate.
 	"a": 0.08, # SMG: 1.5x faster than the base rate.
+	"c": 0.5, # 3ПП: 0.5s interval between triple-shot bursts.
+}
+const DEFAULT_BURST_COUNT := 1
+const WEAPON_BURST_COUNTS := {
+	"c": 3, # 3ПП: triple-shot burst.
+}
+const DEFAULT_BURST_SHOT_INTERVAL := 0.08
+const WEAPON_BURST_SHOT_INTERVALS := {
+	"c": 0.08, # 3ПП: delay between shots inside a burst.
 }
 const DEFAULT_WEAPON_DAMAGE := 10
 const WEAPON_DAMAGE := {
-	"b": 10, # Pistol.
+	"b": 5, # Pistol.
 	"a": 6, # SMG.
+	"c": 10, # 3ПП.
+}
+## Half-angle of the random shot cone, in degrees. Weapons not listed are
+## perfectly accurate.
+const DEFAULT_SPREAD_DEGREES := 0.0
+const WEAPON_SPREAD_DEGREES := {
+	"b": 3.6, # Pistol: small spread, so tap-firing still rewards aim.
+	"a": 3.6, # SMG: same small cone as the pistol.
 }
 const TRACER_COLOR_DEFAULT := Color(0.4, 0.86, 1.0)
 const TRACER_COLOR_SMG := Color(1.0, 0.82, 0.18)
@@ -46,6 +70,10 @@ const TRACER_SPEED := 70.0
 
 const MAX_HEALTH := 100
 const RESPAWN_DELAY := 5.0
+
+const DAMAGE_SHAKE_DURATION := 0.22
+const DAMAGE_SHAKE_STRENGTH := 0.0825
+const DAMAGE_SHAKE_ROLL_DEGREES := 0.75
 
 const LOCOMOTION_BLEND := 0.30
 const JUMP_START_BLEND := 0.10
@@ -133,8 +161,11 @@ var _firing := false
 var _fire_hold := 0.0
 var _fire_cooldown := 0.0
 var _fire_queued := false
+var _burst_remaining := 0
+var _burst_timer := 0.0
 var _muzzle_flash: MeshInstance3D
 var _muzzle_timer := 0.0
+var _blaster_b_sound_players: Array[AudioStreamPlayer3D] = []
 var _impact_mesh: SphereMesh
 var _impact_material: StandardMaterial3D
 var _impact_glow_mesh: SphereMesh
@@ -158,12 +189,17 @@ var _current_locomotion := ""
 
 var _spawn_transform: Transform3D
 
+var _camera_shake_time := 0.0
+var _camera_shake_phase := 0.0
+var _camera_shake_offset := Vector3.ZERO
+
 
 func _ready() -> void:
 	health = MAX_HEALTH
 	_spawn_transform = global_transform
 	_attach_weapon()
 	_setup_fire_animation()
+	_setup_weapon_sounds()
 	_setup_camera()
 	_camera_pivot.rotation.x = _aim_pitch
 	rotation.y = _aim_yaw
@@ -175,6 +211,7 @@ func _process(_delta: float) -> void:
 	# Camera/body yaw follows input immediately, even between physics ticks.
 	rotation.y = _aim_yaw
 	_camera_pivot.rotation.x = _aim_pitch
+	_update_camera_shake(_delta)
 	_update_camera_position()
 
 	var target_weight := 1.0 if (_firing or _fire_hold > 0.0) else 0.0
@@ -282,6 +319,15 @@ func set_spawn_transform(spawn: Transform3D) -> void:
 	global_transform = spawn
 
 
+## Point the view at a given pitch on spawn, e.g. at a shooting-gallery row.
+func set_aim_pitch_degrees(value: float) -> void:
+	_aim_pitch = clampf(
+		deg_to_rad(value), deg_to_rad(min_pitch_degrees), deg_to_rad(max_pitch_degrees)
+	)
+	if _camera_pivot != null:
+		_camera_pivot.rotation.x = _aim_pitch
+
+
 func set_team(value: String) -> void:
 	if not TEAM_MODELS.has(value):
 		return
@@ -354,15 +400,29 @@ func equip_weapon_scene(scene: PackedScene) -> void:
 	if scene == null:
 		return
 	stop_firing()
+	_fire_queued = false
+	_cancel_burst()
 	weapon_scene = scene
 	_attach_weapon()
+
+
+## Display-only pose for menu showcases; does not enable input or firing.
+func set_display_pose() -> void:
+	if _fire_player == null:
+		return
+	_fire_player.play("FirePose")
+	_fire_weight = 1.0
+	# Let the raised-arm pose reach the skeleton before aligning the weapon.
+	await get_tree().create_timer(0.15).timeout
+	_update_weapon_aim()
 
 
 func start_firing() -> void:
 	if not local_controller or not _alive:
 		return
 	_firing = true
-	_fire_queued = true
+	if _fire_cooldown <= 0.0 and _burst_remaining <= 0:
+		_fire_queued = true
 	_fire_hold = 0.18
 	_fire_lowering_timer = 0.0
 	_start_fire_animation()
@@ -380,6 +440,8 @@ func take_damage(amount: int, source_team := "") -> void:
 		return
 	health = maxi(health - amount, 0)
 	health_changed.emit(health, MAX_HEALTH)
+	if local_controller:
+		_start_damage_shake()
 	if health <= 0:
 		_die()
 
@@ -400,6 +462,7 @@ func _die() -> void:
 	_fire_hold = 0.0
 	_fire_queued = false
 	_fire_cooldown = 0.0
+	_cancel_burst()
 	_fire_lowering_timer = 0.0
 	_fire_weight = 0.0
 	if _fire_player != null:
@@ -437,6 +500,7 @@ func _respawn_after_death() -> void:
 	_fire_hold = 0.0
 	_fire_queued = false
 	_fire_cooldown = 0.0
+	_cancel_burst()
 	_fire_lowering_timer = 0.0
 	_fire_weight = 0.0
 	_anim_state = AnimState.LOCOMOTION
@@ -623,9 +687,9 @@ func _setup_camera() -> void:
 		sphere.radius = 0.3
 		_camera_shape.shape = sphere
 		_camera_pivot.add_child(_camera_shape)
-	# World (layer 2) plus invisible camera blockers (layer 3), so the camera
-	# cannot rise above walls that are taller than the character.
-	_camera_shape.collision_mask = 2 | 4
+	# Collide only with world geometry (layer 2); ignore invisible camera ceilings
+	# on layer 3 so standing on elevated objects does not trap the camera.
+	_camera_shape.collision_mask = 2
 	_camera_shape.enabled = true
 
 
@@ -633,16 +697,71 @@ func _update_camera_position() -> void:
 	if _camera == null:
 		return
 
+	# The pitch/yaw were just changed this frame. Force the transform chain so
+	# the shape cast and the backstop ray use the same pose as the camera.
+	force_update_transform()
+	_camera_pivot.force_update_transform()
+
 	var desired := Vector3(camera_shoulder, camera_height, camera_distance)
+	var safe_fraction := 1.0
 	if _camera_shape != null:
 		_camera_shape.target_position = desired
 		_camera_shape.force_shapecast_update()
 		if _camera_shape.is_colliding():
-			var safe_fraction := clampf(_camera_shape.get_closest_collision_safe_fraction(), 0.05, 1.0)
-			desired *= safe_fraction
-	_camera.position = desired
+			safe_fraction = clampf(
+				_camera_shape.get_closest_collision_safe_fraction(), 0.0, 1.0
+			)
+
+	# Backstop ray: the sphere cast can slip past a thin edge while walking
+	# into a wall. A direct ray from the pivot catches it and pulls the camera
+	# back in front of the obstacle.
+	var pivot_position := _camera_pivot.global_position
+	var target_position := _camera_pivot.global_transform * desired
+	var query := PhysicsRayQueryParameters3D.create(
+		pivot_position, target_position, 2
+	)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		var full_distance := pivot_position.distance_to(target_position)
+		if full_distance > 0.001:
+			var allowed := maxf(
+				pivot_position.distance_to(hit["position"]) - 0.08, 0.0
+			)
+			safe_fraction = minf(safe_fraction, allowed / full_distance)
+
+	desired *= safe_fraction
+	_camera.position = desired + _camera_shake_offset
 	if _visual_model != null:
 		_visual_model.visible = desired.length() >= camera_hide_distance
+
+
+func _start_damage_shake() -> void:
+	_camera_shake_time = DAMAGE_SHAKE_DURATION
+	_camera_shake_phase = randf() * TAU
+
+
+func _update_camera_shake(delta: float) -> void:
+	if _camera_shake_time <= 0.0:
+		if _camera_shake_offset != Vector3.ZERO:
+			_camera_shake_offset = Vector3.ZERO
+			if _camera != null:
+				_camera.rotation.z = 0.0
+		return
+
+	_camera_shake_time = maxf(_camera_shake_time - delta, 0.0)
+	var fade := _camera_shake_time / DAMAGE_SHAKE_DURATION
+	_camera_shake_phase += delta * 72.0
+	_camera_shake_offset = Vector3(
+		sin(_camera_shake_phase * 1.7),
+		cos(_camera_shake_phase * 1.3),
+		0.0
+	) * (DAMAGE_SHAKE_STRENGTH * fade)
+	if _camera != null:
+		_camera.rotation.z = (
+			sin(_camera_shake_phase * 0.9)
+			* deg_to_rad(DAMAGE_SHAKE_ROLL_DEGREES)
+			* fade
+		)
 
 
 func _update_weapon_aim() -> void:
@@ -976,18 +1095,37 @@ func _setup_muzzle_flash() -> void:
 	_impact_glow_material.emission_energy_multiplier = 3.0
 
 
+func _cancel_burst() -> void:
+	_burst_remaining = 0
+	_burst_timer = 0.0
+
+
 func _update_firing(delta: float) -> void:
-	_fire_cooldown = maxf(_fire_cooldown - delta, 0.0)
-	if not (_firing or _fire_queued):
-		return
-	if _fire_cooldown > 0.0 and not _fire_queued:
-		return
+	if _burst_remaining > 0:
+		_burst_timer = maxf(_burst_timer - delta, 0.0)
+		if _burst_timer > 0.0:
+			return
+	else:
+		_fire_cooldown = maxf(_fire_cooldown - delta, 0.0)
+		if _fire_cooldown > 0.0:
+			_fire_queued = false
+			return
+		if not (_firing or _fire_queued):
+			return
 
 	_fire_queued = false
+	var next_burst := _burst_remaining - 1 if _burst_remaining > 0 else _current_burst_count() - 1
 	if _try_fire():
-		_fire_cooldown = _current_fire_interval()
 		_fire_hold = maxf(_fire_hold, 0.18)
+		if next_burst > 0:
+			_burst_remaining = next_burst
+			_burst_timer = _current_burst_shot_interval()
+		else:
+			_burst_remaining = 0
+			_burst_timer = 0.0
+			_fire_cooldown = _current_fire_interval()
 	else:
+		_cancel_burst()
 		_firing = false
 
 
@@ -1004,6 +1142,16 @@ func _current_fire_interval() -> float:
 	return float(WEAPON_FIRE_INTERVALS.get(_active_weapon_id(), DEFAULT_FIRE_INTERVAL))
 
 
+func _current_burst_count() -> int:
+	return int(WEAPON_BURST_COUNTS.get(_active_weapon_id(), DEFAULT_BURST_COUNT))
+
+
+func _current_burst_shot_interval() -> float:
+	return float(
+		WEAPON_BURST_SHOT_INTERVALS.get(_active_weapon_id(), DEFAULT_BURST_SHOT_INTERVAL)
+	)
+
+
 func _current_tracer_color() -> Color:
 	var weapon_id := _active_weapon_id()
 	if weapon_id == "a":
@@ -1015,6 +1163,27 @@ func _current_tracer_color() -> Color:
 
 func _current_damage() -> int:
 	return int(WEAPON_DAMAGE.get(_active_weapon_id(), DEFAULT_WEAPON_DAMAGE))
+
+
+func _current_spread_degrees() -> float:
+	return float(WEAPON_SPREAD_DEGREES.get(_active_weapon_id(), DEFAULT_SPREAD_DEGREES))
+
+
+## Jitters a shot direction inside a cone. The random point is chosen uniformly
+## over the cone's circular cross-section, so the middle isn't favored.
+func _apply_spread(direction: Vector3) -> Vector3:
+	var spread := _current_spread_degrees()
+	if spread <= 0.0:
+		return direction
+
+	var up_hint := Vector3.UP if absf(direction.dot(Vector3.UP)) < 0.98 else Vector3.RIGHT
+	var right := direction.cross(up_hint).normalized()
+	var up := right.cross(direction).normalized()
+	var radius := tan(deg_to_rad(spread)) * sqrt(randf())
+	var angle := randf() * TAU
+	return (
+		direction + right * radius * cos(angle) + up * radius * sin(angle)
+	).normalized()
 
 
 func _try_fire() -> bool:
@@ -1031,7 +1200,7 @@ func _fire_shot() -> void:
 	if _camera == null:
 		return
 
-	var camera_forward := -_camera.global_transform.basis.z
+	var camera_forward := _apply_spread(-_camera.global_transform.basis.z)
 	var from := _camera.global_position
 	var to := from + camera_forward * 100.0
 	var muzzle_marker: Node3D = null
@@ -1054,6 +1223,10 @@ func _fire_shot() -> void:
 		end_position = hit["position"]
 
 	_spawn_tracer(shot_origin, end_position, _current_tracer_color())
+	if muzzle_marker != null:
+		_spawn_muzzle_flash(muzzle_marker)
+		if _active_weapon_id() == "b":
+			_play_blaster_b_shot(muzzle_marker)
 
 	if not hit.is_empty():
 		var hit_position: Vector3 = hit["position"]
@@ -1082,6 +1255,50 @@ func _fire_shot() -> void:
 		_muzzle_flash.global_position = muzzle_marker.global_position
 		_muzzle_flash.visible = true
 		_muzzle_timer = 0.05
+
+
+func _spawn_muzzle_flash(muzzle_marker: Node3D) -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var flash := MuzzleFlashScene.instantiate() as Sprite3D
+	scene.add_child(flash)
+
+	var barrel := -global_transform.basis.z
+	if _weapon != null:
+		barrel = _weapon.global_transform.basis.z
+	barrel = barrel.normalized()
+	flash.global_position = muzzle_marker.global_position + barrel * 0.05
+
+	# Keep the flash readable from the camera and turn its flame toward the
+	# barrel direction as projected on screen.
+	var cam_right := _camera.global_transform.basis.x
+	var cam_up := _camera.global_transform.basis.y
+	var cam_forward := -_camera.global_transform.basis.z
+	var projected := barrel - cam_forward * barrel.dot(cam_forward)
+	if projected.length_squared() > 0.0001:
+		projected = projected.normalized()
+		flash.rotation.z = atan2(projected.dot(cam_up), projected.dot(cam_right))
+
+
+func _setup_weapon_sounds() -> void:
+	for stream in BlasterBShotSounds:
+		var player := AudioStreamPlayer3D.new()
+		player.stream = stream
+		player.unit_size = 8.0
+		player.max_distance = 35.0
+		player.volume_db = -3.0
+		player.top_level = true
+		add_child(player)
+		_blaster_b_sound_players.append(player)
+
+
+func _play_blaster_b_shot(muzzle_marker: Node3D) -> void:
+	if _blaster_b_sound_players.is_empty():
+		return
+	var player := _blaster_b_sound_players.pick_random() as AudioStreamPlayer3D
+	player.global_position = muzzle_marker.global_position
+	player.play()
 
 
 func _spawn_tracer(from: Vector3, to: Vector3, color: Color) -> void:
@@ -1113,7 +1330,17 @@ func _spawn_hit_effects(
 				target.call("flash_hit")
 			if target.has_method("take_damage"):
 				target.call("take_damage", damage, position, team)
+		_spawn_enemy_impact_sparks(position, normal)
 		target_hit.emit(headshot)
+
+
+func _spawn_enemy_impact_sparks(position: Vector3, normal: Vector3) -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var sparks := ImpactSparksScene.instantiate() as Node3D
+	scene.add_child(sparks)
+	sparks.global_position = position + normal.normalized() * 0.08
 
 
 func _spawn_bullet_hole(position: Vector3, normal: Vector3) -> void:

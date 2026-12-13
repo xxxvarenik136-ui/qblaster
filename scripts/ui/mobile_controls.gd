@@ -20,6 +20,7 @@ const COLOR_JUMP_RING := Color(1.0, 0.72, 0.38, 0.62)
 const COLOR_FIRE := Color(1.0, 0.22, 0.16, 0.18)
 const COLOR_FIRE_RING := Color(1.0, 0.42, 0.32, 0.7)
 const LOOK_SENSITIVITY_CAP := 180.0
+const CONTROL_IDS := ["joystick", "jump", "fire"]
 
 var joystick_radius := 112.0
 var knob_radius := 46.0
@@ -43,6 +44,10 @@ var _fire_flash := 0.0
 ## HUD controls (weapon bar, etc.) that should swallow touches instead of
 ## starting a look gesture.
 var ui_blockers: Array[Control] = []
+
+## Optional normalized positions used by the interactive layout editor.
+## Vector2(-1, -1) keeps the responsive default position.
+var layout_override: Dictionary = {}
 
 
 func _ready() -> void:
@@ -179,7 +184,79 @@ func _update_layout() -> void:
 		size.x - margin - jump_radius,
 		size.y - margin - jump_radius - fire_radius * 1.75
 	)
+	_joy_center = _saved_or_default_center("joystick", _joy_center, joystick_radius)
+	_jump_center = _saved_or_default_center("jump", _jump_center, jump_radius)
+	_fire_center = _saved_or_default_center("fire", _fire_center, fire_radius)
 	queue_redraw()
+
+
+func _saved_or_default_center(
+	control_id: String, default_center: Vector2, radius: float
+) -> Vector2:
+	var normalized := Vector2(-1.0, -1.0)
+	if layout_override.has(control_id):
+		normalized = layout_override[control_id]
+	else:
+		var settings := get_node_or_null("/root/GameSettings")
+		if settings != null:
+			normalized = settings.get_control_position(control_id)
+	if normalized.x < 0.0 or normalized.y < 0.0:
+		return default_center
+	var half_size := size * 0.5
+	var minimum := Vector2(
+		minf(radius + 8.0, half_size.x), minf(radius + 8.0, half_size.y)
+	)
+	var maximum := Vector2(
+		maxf(size.x - radius - 8.0, half_size.x),
+		maxf(size.y - radius - 8.0, half_size.y)
+	)
+	return Vector2(
+		clampf(normalized.x * size.x, minimum.x, maximum.x),
+		clampf(normalized.y * size.y, minimum.y, maximum.y)
+	)
+
+
+func set_layout_override(positions: Dictionary) -> void:
+	layout_override = positions.duplicate()
+	_update_layout()
+
+
+func set_control_override(control_id: String, normalized: Vector2) -> void:
+	layout_override[control_id] = normalized
+	_update_layout()
+
+
+func get_control_center(control_id: String) -> Vector2:
+	match control_id:
+		"joystick":
+			return _joy_center
+		"jump":
+			return _jump_center
+		"fire":
+			return _fire_center
+	return Vector2.ZERO
+
+
+func get_control_radius(control_id: String) -> float:
+	match control_id:
+		"joystick":
+			return joystick_radius
+		"jump":
+			return jump_radius
+		"fire":
+			return fire_radius
+	return 0.0
+
+
+func control_at(point: Vector2) -> String:
+	var closest := ""
+	var closest_distance := INF
+	for control_id in CONTROL_IDS:
+		var distance := point.distance_to(get_control_center(control_id))
+		if distance <= get_control_radius(control_id) * 1.15 and distance < closest_distance:
+			closest = control_id
+			closest_distance = distance
+	return closest
 
 
 func _draw() -> void:

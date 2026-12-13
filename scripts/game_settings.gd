@@ -1,0 +1,166 @@
+extends Node
+## Persistent game preferences shared by the main menu and gameplay scenes.
+
+signal changed
+
+const SETTINGS_PATH := "user://settings.cfg"
+const CONTROL_IDS := ["joystick", "jump", "fire"]
+const DEFAULT_POSITION := Vector2(-1.0, -1.0)
+const QUALITY_NAMES := ["Низкое", "Среднее", "Высокое", "Максимальное"]
+const QUALITY_SCALES := [0.55, 0.70, 0.85, 1.0]
+
+var look_sensitivity := 1.0
+var crosshair_length := 7.0
+var crosshair_thickness := 2.0
+var crosshair_color := Color(0.85, 0.98, 1.0, 0.8)
+var graphics_quality := 2
+
+var _control_positions: Dictionary = {}
+
+
+func _ready() -> void:
+	load_settings()
+	apply_graphics()
+
+
+func load_settings() -> void:
+	graphics_quality = detect_recommended_quality()
+	var config := ConfigFile.new()
+	if config.load(SETTINGS_PATH) != OK:
+		return
+
+	look_sensitivity = clampf(
+		float(config.get_value("game", "look_sensitivity", 1.0)), 0.25, 2.5
+	)
+	crosshair_length = clampf(
+		float(config.get_value("crosshair", "length", 7.0)), 3.0, 24.0
+	)
+	crosshair_thickness = clampf(
+		float(config.get_value("crosshair", "thickness", 2.0)), 1.0, 8.0
+	)
+	var saved_color: Variant = config.get_value("crosshair", "color", crosshair_color)
+	if saved_color is Color:
+		crosshair_color = saved_color
+	graphics_quality = clampi(
+		int(config.get_value("graphics", "quality", graphics_quality)), 0, 3
+	)
+
+	for control_id in CONTROL_IDS:
+		var saved_position: Variant = config.get_value(
+			"controls", control_id, DEFAULT_POSITION
+		)
+		if saved_position is Vector2:
+			_control_positions[control_id] = saved_position
+
+
+func save_settings() -> void:
+	var config := ConfigFile.new()
+	config.set_value("game", "look_sensitivity", look_sensitivity)
+	config.set_value("crosshair", "length", crosshair_length)
+	config.set_value("crosshair", "thickness", crosshair_thickness)
+	config.set_value("crosshair", "color", crosshair_color)
+	config.set_value("graphics", "quality", graphics_quality)
+	for control_id in CONTROL_IDS:
+		config.set_value(
+			"controls", control_id, _control_positions.get(control_id, DEFAULT_POSITION)
+		)
+	var error := config.save(SETTINGS_PATH)
+	if error != OK:
+		push_warning("Could not save game settings (error %d)." % error)
+
+
+func set_look_sensitivity(value: float) -> void:
+	look_sensitivity = clampf(value, 0.25, 2.5)
+	save_settings()
+	changed.emit()
+
+
+func set_crosshair(length_value: float, thickness_value: float, color_value: Color) -> void:
+	crosshair_length = clampf(length_value, 3.0, 24.0)
+	crosshair_thickness = clampf(thickness_value, 1.0, 8.0)
+	crosshair_color = color_value
+	save_settings()
+	changed.emit()
+
+
+func set_graphics_quality(value: int) -> void:
+	graphics_quality = clampi(value, 0, 3)
+	apply_graphics()
+	save_settings()
+	changed.emit()
+
+
+func get_control_position(control_id: String) -> Vector2:
+	return _control_positions.get(control_id, DEFAULT_POSITION)
+
+
+func set_control_positions(positions: Dictionary) -> void:
+	for control_id in CONTROL_IDS:
+		var value: Variant = positions.get(control_id, DEFAULT_POSITION)
+		if value is Vector2:
+			_control_positions[control_id] = value
+	save_settings()
+	changed.emit()
+
+
+func apply_graphics() -> void:
+	if not is_inside_tree():
+		return
+	var viewport := get_tree().root
+	viewport.scaling_3d_scale = QUALITY_SCALES[graphics_quality]
+	match graphics_quality:
+		0:
+			viewport.msaa_3d = Viewport.MSAA_DISABLED
+			viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+		1, 2:
+			viewport.msaa_3d = Viewport.MSAA_2X
+			viewport.screen_space_aa = (
+				Viewport.SCREEN_SPACE_AA_DISABLED
+				if graphics_quality == 1
+				else Viewport.SCREEN_SPACE_AA_FXAA
+			)
+		3:
+			viewport.msaa_3d = Viewport.MSAA_4X
+			viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+
+
+func get_quality_name(index: int = -1) -> String:
+	return QUALITY_NAMES[graphics_quality if index < 0 else clampi(index, 0, 3)]
+
+
+func get_device_description() -> String:
+	var adapter := RenderingServer.get_video_adapter_name().strip_edges()
+	if adapter.is_empty():
+		adapter = OS.get_name()
+	return "%s  ·  %d потоков CPU" % [adapter, OS.get_processor_count()]
+
+
+func detect_recommended_quality() -> int:
+	var processor_count := OS.get_processor_count()
+	var memory_bytes := float(OS.get_memory_info().get("physical", 0))
+	var memory_gb := memory_bytes / 1073741824.0
+	var adapter := RenderingServer.get_video_adapter_name().to_lower()
+
+	if (
+		adapter.contains("llvmpipe")
+		or adapter.contains("softpipe")
+		or adapter.contains("software")
+		or adapter.contains("swiftshader")
+	):
+		return 0
+
+	if OS.has_feature("mobile"):
+		if memory_gb > 0.0 and memory_gb < 4.0:
+			return 0
+		if processor_count >= 8 and memory_gb >= 8.0:
+			return 2
+		return 1
+
+	var adapter_type := RenderingServer.get_video_adapter_type()
+	if adapter_type == RenderingDevice.DEVICE_TYPE_DISCRETE_GPU:
+		if processor_count >= 8 and (memory_gb <= 0.0 or memory_gb >= 8.0):
+			return 3
+		return 2
+	if adapter_type == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU:
+		return 2 if memory_gb >= 8.0 else 1
+	return 1

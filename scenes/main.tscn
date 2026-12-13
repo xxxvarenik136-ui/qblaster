@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/ui/health_bar.gd" id="9_health_bar"]
 [ext_resource type="PackedScene" path="res://scenes/props/wall_gun.tscn" id="10_wall_gun"]
 [ext_resource type="Script" path="res://scripts/ui/death_timer.gd" id="11_death_timer"]
+[ext_resource type="Script" path="res://scripts/ui/low_health_vignette.gd" id="12_vignette"]
 
 [node name="Main" type="Node3D" unique_id=506519020]
 script = ExtResource("1_main")
@@ -33,6 +34,16 @@ near = 0.05
 far = 80.0
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=2057129309]
+
+[node name="LowHealthVignette" type="ColorRect" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("12_vignette")
 
 [node name="MobileControls" type="Control" parent="HUD" unique_id=313916032]
 layout_mode = 3

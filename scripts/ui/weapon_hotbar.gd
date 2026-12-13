@@ -262,5 +262,7 @@ func _mesh_bounds(root: Node3D) -> AABB:
 
 
 func _freeze_views() -> void:
+	# The previews are static 3D models. Keep the last rendered texture and stop
+	# rendering those eight sub-viewports every frame.
 	for view in _views:
-		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		view.render_target_update_mode = SubViewport.UPDATE_DISABLED

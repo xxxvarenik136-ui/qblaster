@@ -1,0 +1,11 @@
+{
+  "name": "Laser Red",
+  "frameWidth": 512,
+  "frameHeight": 160,
+  "cols": 6,
+  "rows": 6,
+  "frames": 36,
+  "fps": 60,
+  "duration": 0.6,
+  "compression": 0
+}

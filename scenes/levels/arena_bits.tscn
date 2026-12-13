@@ -1,4 +1,4 @@
-﻿[gd_scene format=3]
+[gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://KayKit_Prototype_Bits_1.1_FREE/Assets/gltf/Floor.gltf" id="1_na47o"]
 [ext_resource type="PackedScene" path="res://KayKit_Prototype_Bits_1.1_FREE/Assets/gltf/Wall.gltf" id="2_0ekdf"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/pickups/weapon_pickup_a.tscn" id="7_5nyr7"]
 [ext_resource type="Script" path="res://scripts/pickups/weapon_pickup.gd" id="8_sa0pt"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/weapon_pickup_c.tscn" id="9_423fu"]
+[ext_resource type="Script" path="res://scripts/level/floor_shadows.gd" id="10_floor_shadows"]
 
 [sub_resource type="Environment" id="Environment_wefwt"]
 background_mode = 1
@@ -16,6 +17,9 @@ background_color = Color(0.025, 0.035, 0.055, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.55, 0.66, 0.82, 1)
 ambient_light_energy = 0.9
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_camera_ceiling"]
+size = Vector3(60, 0.2, 60)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_lkbm6"]
 size = Vector3(20, 0.5, 20)
@@ -68,9 +72,6 @@ size = Vector3(2, 1.5, 2)
 [sub_resource type="BoxShape3D" id="BoxShape3D_jjb0n"]
 size = Vector3(2, 1.5, 2)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_camera_ceiling"]
-size = Vector3(20, 0.2, 20)
-
 [node name="ArenaBits" type="Node3D" unique_id=1518666867]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1053911293]
@@ -93,16 +94,17 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 3.3, 5.5)
 light_color = Color(1, 0.55, 0.25, 1)
 omni_range = 8.0
 
-[node name="CameraCeiling" type="StaticBody3D" parent="."]
+[node name="CameraCeiling" type="StaticBody3D" parent="." unique_id=286278905]
 collision_layer = 4
 collision_mask = 0
 
-[node name="Collision" type="CollisionShape3D" parent="CameraCeiling"]
+[node name="Collision" type="CollisionShape3D" parent="CameraCeiling" unique_id=1000828165]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.9, 0)
 shape = SubResource("BoxShape3D_camera_ceiling")
 
 [node name="Floor" type="StaticBody3D" parent="." unique_id=1515533519]
 collision_layer = 2
+script = ExtResource("10_floor_shadows")
 
 [node name="Collision" type="CollisionShape3D" parent="Floor" unique_id=1921850392]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
@@ -190,35 +192,35 @@ collision_layer = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -10)
 
 [node name="@CollisionShape3D@2" type="CollisionShape3D" parent="WallsNorth" unique_id=717203980]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 2, -10)
 shape = SubResource("BoxShape3D_0tj2b")
 
 [node name="Wall_1" type="Node3D" parent="WallsNorth" unique_id=72010718 instance=ExtResource("3_gayjc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -10)
 
 [node name="@CollisionShape3D@3" type="CollisionShape3D" parent="WallsNorth" unique_id=1002510159]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 2, -10)
 shape = SubResource("BoxShape3D_0tj2b")
 
 [node name="Wall_2" type="Node3D" parent="WallsNorth" unique_id=246771252 instance=ExtResource("3_gayjc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -10)
 
 [node name="@CollisionShape3D@4" type="CollisionShape3D" parent="WallsNorth" unique_id=1527492051]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -10)
 shape = SubResource("BoxShape3D_0tj2b")
 
 [node name="Wall_3" type="Node3D" parent="WallsNorth" unique_id=219919089 instance=ExtResource("3_gayjc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -10)
 
 [node name="@CollisionShape3D@5" type="CollisionShape3D" parent="WallsNorth" unique_id=579174690]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 2, -10)
 shape = SubResource("BoxShape3D_0tj2b")
 
 [node name="Wall_4" type="Node3D" parent="WallsNorth" unique_id=819539243 instance=ExtResource("2_0ekdf")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -10)
 
 [node name="@CollisionShape3D@6" type="CollisionShape3D" parent="WallsNorth" unique_id=1760563291]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, -10)
 shape = SubResource("BoxShape3D_0tj2b")
 
 [node name="WallsSouth" type="StaticBody3D" parent="." unique_id=239930877 groups=["bullet_decal"]]
@@ -228,111 +230,111 @@ collision_layer = 2
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -8, 0, 10)
 
 [node name="@CollisionShape3D@7" type="CollisionShape3D" parent="WallsSouth" unique_id=879206487]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -8, 0, 10)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -8, 2, 10)
 shape = SubResource("BoxShape3D_q2oxd")
 
 [node name="Wall_1" type="Node3D" parent="WallsSouth" unique_id=1686536067 instance=ExtResource("2_0ekdf")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -4, 0, 10)
 
 [node name="@CollisionShape3D@8" type="CollisionShape3D" parent="WallsSouth" unique_id=89206033]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -4, 0, 10)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -4, 2, 10)
 shape = SubResource("BoxShape3D_q2oxd")
 
 [node name="Wall_2" type="Node3D" parent="WallsSouth" unique_id=691538952 instance=ExtResource("2_0ekdf")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 10)
 
 [node name="@CollisionShape3D@9" type="CollisionShape3D" parent="WallsSouth" unique_id=885712224]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 10)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 2, 10)
 shape = SubResource("BoxShape3D_q2oxd")
 
 [node name="Wall_3" type="Node3D" parent="WallsSouth" unique_id=642382688 instance=ExtResource("2_0ekdf")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4, 0, 10)
 
 [node name="@CollisionShape3D@10" type="CollisionShape3D" parent="WallsSouth" unique_id=362694442]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4, 0, 10)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4, 2, 10)
 shape = SubResource("BoxShape3D_q2oxd")
 
 [node name="Wall_4" type="Node3D" parent="WallsSouth" unique_id=480468799 instance=ExtResource("3_gayjc")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 8, 0, 10)
 
 [node name="@CollisionShape3D@11" type="CollisionShape3D" parent="WallsSouth" unique_id=270558227]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 8, 0, 10)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 8, 2, 10)
 shape = SubResource("BoxShape3D_q2oxd")
 
-[node name="WallsEast" type="StaticBody3D" parent="." groups=["bullet_decal"]]
+[node name="WallsEast" type="StaticBody3D" parent="." unique_id=1291086461 groups=["bullet_decal"]]
 collision_layer = 2
 
 [node name="Wall_0" type="Node3D" parent="WallsEast" unique_id=853146300 instance=ExtResource("2_0ekdf")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10, 0, -8)
 
 [node name="@CollisionShape3D@12" type="CollisionShape3D" parent="WallsEast" unique_id=1023127018]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10, 0, -8)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10, 2, -8)
 shape = SubResource("BoxShape3D_n5a6e")
 
 [node name="Wall_1" type="Node3D" parent="WallsEast" unique_id=1643553613 instance=ExtResource("2_0ekdf")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10, 0, -4)
 
 [node name="@CollisionShape3D@13" type="CollisionShape3D" parent="WallsEast" unique_id=1803709900]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10, 0, -4)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10, 2, -4)
 shape = SubResource("BoxShape3D_n5a6e")
 
 [node name="Wall_2" type="Node3D" parent="WallsEast" unique_id=1479244924 instance=ExtResource("3_gayjc")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10, 0, 0)
 
 [node name="@CollisionShape3D@14" type="CollisionShape3D" parent="WallsEast" unique_id=978936107]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10, 0, 0)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10, 2, 0)
 shape = SubResource("BoxShape3D_n5a6e")
 
 [node name="Wall_3" type="Node3D" parent="WallsEast" unique_id=1185877156 instance=ExtResource("2_0ekdf")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10, 0, 4)
 
 [node name="@CollisionShape3D@15" type="CollisionShape3D" parent="WallsEast" unique_id=2008638697]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10, 0, 4)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10, 2, 4)
 shape = SubResource("BoxShape3D_n5a6e")
 
 [node name="Wall_4" type="Node3D" parent="WallsEast" unique_id=445420735 instance=ExtResource("2_0ekdf")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10, 0, 8)
 
 [node name="@CollisionShape3D@16" type="CollisionShape3D" parent="WallsEast" unique_id=1524489972]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10, 0, 8)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10, 2, 8)
 shape = SubResource("BoxShape3D_n5a6e")
 
-[node name="WallsWest" type="StaticBody3D" parent="." groups=["bullet_decal"]]
+[node name="WallsWest" type="StaticBody3D" parent="." unique_id=1086382855 groups=["bullet_decal"]]
 collision_layer = 2
 
 [node name="Wall_0" type="Node3D" parent="WallsWest" unique_id=643252013 instance=ExtResource("2_0ekdf")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10, 0, -8)
 
 [node name="@CollisionShape3D@17" type="CollisionShape3D" parent="WallsWest" unique_id=271693996]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10, 0, -8)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10, 2, -8)
 shape = SubResource("BoxShape3D_5no77")
 
 [node name="Wall_1" type="Node3D" parent="WallsWest" unique_id=865389550 instance=ExtResource("2_0ekdf")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10, 0, -4)
 
 [node name="@CollisionShape3D@18" type="CollisionShape3D" parent="WallsWest" unique_id=2106934201]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10, 0, -4)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10, 2, -4)
 shape = SubResource("BoxShape3D_5no77")
 
 [node name="Wall_2" type="Node3D" parent="WallsWest" unique_id=1307848053 instance=ExtResource("3_gayjc")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10, 0, 0)
 
 [node name="@CollisionShape3D@19" type="CollisionShape3D" parent="WallsWest" unique_id=725598693]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10, 0, 0)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10, 2, 0)
 shape = SubResource("BoxShape3D_5no77")
 
 [node name="Wall_3" type="Node3D" parent="WallsWest" unique_id=887848447 instance=ExtResource("2_0ekdf")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10, 0, 4)
 
 [node name="@CollisionShape3D@20" type="CollisionShape3D" parent="WallsWest" unique_id=1413276427]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10, 0, 4)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10, 2, 4)
 shape = SubResource("BoxShape3D_5no77")
 
 [node name="Wall_4" type="Node3D" parent="WallsWest" unique_id=717383077 instance=ExtResource("2_0ekdf")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10, 0, 8)
 
 [node name="@CollisionShape3D@21" type="CollisionShape3D" parent="WallsWest" unique_id=1911472222]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10, 0, 8)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10, 2, 8)
 shape = SubResource("BoxShape3D_5no77")
 
 [node name="PillarNW" type="StaticBody3D" parent="." unique_id=670134812]
@@ -470,4 +472,3 @@ weapon_id = "c"
 
 [node name="Spawn" type="Marker3D" parent="." unique_id=1985290874]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)
-

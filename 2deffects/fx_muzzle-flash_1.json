@@ -1,0 +1,11 @@
+{
+  "name": "Muzzle Flash",
+  "frameWidth": 192,
+  "frameHeight": 192,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "fps": 60,
+  "duration": 0.133,
+  "compression": 0
+}

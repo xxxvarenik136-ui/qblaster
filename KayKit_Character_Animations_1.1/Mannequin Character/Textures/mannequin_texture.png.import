@@ -3,21 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bny1tprx6tkiy"
-path.s3tc="res://.godot/imported/mannequin_texture.png-644ba73d0711a6d844212f26828f6286.s3tc.ctex"
+path.s3tc="res://.godot/imported/mannequin_texture.png-e542be945b1ee5bd4f5530da548aed0b.s3tc.ctex"
+path.etc2="res://.godot/imported/mannequin_texture.png-e542be945b1ee5bd4f5530da548aed0b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
-source_file="res://KayKit_Character_Animations_1.1/Mannequin Character/textures/mannequin_texture.png"
-dest_files=["res://.godot/imported/mannequin_texture.png-644ba73d0711a6d844212f26828f6286.s3tc.ctex"]
+source_file="res://KayKit_Character_Animations_1.1/Mannequin Character/Textures/mannequin_texture.png"
+dest_files=["res://.godot/imported/mannequin_texture.png-e542be945b1ee5bd4f5530da548aed0b.s3tc.ctex", "res://.godot/imported/mannequin_texture.png-e542be945b1ee5bd4f5530da548aed0b.etc2.ctex"]
 
 [params]
 
 compress/mode=2
 compress/high_quality=false
+compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -26,6 +28,8 @@ compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.5
 roughness/mode=0
 roughness/src_normal=""
 process/channel_remap/red=0
