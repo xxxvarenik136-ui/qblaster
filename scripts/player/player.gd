@@ -65,6 +65,7 @@ const TRACER_COLOR_SMG := Color(1.0, 0.82, 0.18)
 const TRACER_COLOR_BLASTER_C := Color(0.35, 1.0, 0.5)
 const FIRE_RAISE_TIME := 0.08
 const FIRE_LOWER_TIME := 0.14
+const FIRE_INPUT_DELAY := 0.1
 ## Fast enough to feel like a bullet, slow enough to read the streak.
 const TRACER_SPEED := 70.0
 
@@ -161,6 +162,7 @@ var _firing := false
 var _fire_hold := 0.0
 var _fire_cooldown := 0.0
 var _fire_queued := false
+var _fire_delay := 0.0
 var _burst_remaining := 0
 var _burst_timer := 0.0
 var _muzzle_flash: MeshInstance3D
@@ -421,8 +423,9 @@ func start_firing() -> void:
 	if not local_controller or not _alive:
 		return
 	_firing = true
-	if _fire_cooldown <= 0.0 and _burst_remaining <= 0:
+	if _fire_cooldown <= 0.0 and _burst_remaining <= 0 and not _fire_queued:
 		_fire_queued = true
+		_fire_delay = FIRE_INPUT_DELAY
 	_fire_hold = 0.18
 	_fire_lowering_timer = 0.0
 	_start_fire_animation()
@@ -462,6 +465,7 @@ func _die() -> void:
 	_fire_hold = 0.0
 	_fire_queued = false
 	_fire_cooldown = 0.0
+	_fire_delay = 0.0
 	_cancel_burst()
 	_fire_lowering_timer = 0.0
 	_fire_weight = 0.0
@@ -500,6 +504,7 @@ func _respawn_after_death() -> void:
 	_fire_hold = 0.0
 	_fire_queued = false
 	_fire_cooldown = 0.0
+	_fire_delay = 0.0
 	_cancel_burst()
 	_fire_lowering_timer = 0.0
 	_fire_weight = 0.0
@@ -527,6 +532,7 @@ func respawn() -> void:
 	_touch_move = Vector2.ZERO
 	_jump_buffered = 0.0
 	_coyote = 0.0
+	_fire_delay = 0.0
 	_anim_state = AnimState.LOCOMOTION
 	_current_locomotion = ""
 	if health != MAX_HEALTH:
@@ -1110,10 +1116,15 @@ func _update_firing(delta: float) -> void:
 		if _fire_cooldown > 0.0:
 			_fire_queued = false
 			return
+		if _fire_delay > 0.0:
+			_fire_delay = maxf(_fire_delay - delta, 0.0)
+			if _fire_delay > 0.0:
+				return
 		if not (_firing or _fire_queued):
 			return
 
 	_fire_queued = false
+	_fire_delay = 0.0
 	var next_burst := _burst_remaining - 1 if _burst_remaining > 0 else _current_burst_count() - 1
 	if _try_fire():
 		_fire_hold = maxf(_fire_hold, 0.18)
@@ -1125,6 +1136,7 @@ func _update_firing(delta: float) -> void:
 			_burst_timer = 0.0
 			_fire_cooldown = _current_fire_interval()
 	else:
+		_fire_delay = 0.0
 		_cancel_burst()
 		_firing = false
 
@@ -1206,7 +1218,7 @@ func _fire_shot() -> void:
 	var muzzle_marker: Node3D = null
 	var grip_marker: Node3D = null
 	if _weapon != null:
-		muzzle_marker = _weapon.find_child("Muzzle", true, false) as Node3D
+		muzzle_marker = _find_weapon_flash_marker(_weapon)
 		grip_marker = _weapon.find_child("Grip", true, false) as Node3D
 	# Bullets leave the hand at the gun's grip, not from the character's head.
 	var shot_origin := from + camera_forward * 0.6
@@ -1255,6 +1267,13 @@ func _fire_shot() -> void:
 		_muzzle_flash.global_position = muzzle_marker.global_position
 		_muzzle_flash.visible = true
 		_muzzle_timer = 0.05
+
+
+func _find_weapon_flash_marker(weapon: Node3D) -> Node3D:
+	for child in weapon.find_children("*", "Node3D", true, false):
+		if String(child.name).to_lower() == "flash":
+			return child as Node3D
+	return weapon.find_child("Muzzle", true, false) as Node3D
 
 
 func _spawn_muzzle_flash(muzzle_marker: Node3D) -> void:

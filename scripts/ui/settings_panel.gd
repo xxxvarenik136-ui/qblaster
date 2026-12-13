@@ -19,6 +19,7 @@ var _crosshair_preview: Control
 var _color_picker: ColorPickerButton
 var _quality_options: OptionButton
 var _quality_scale: Label
+var _master_volume_value: Label
 
 
 func _ready() -> void:
@@ -81,7 +82,7 @@ func _ready() -> void:
 	)
 	content.add_child(page_host)
 
-	_pages.append(_make_empty_page(page_host))
+	_pages.append(_make_sound_page(page_host))
 	_pages.append(_make_game_page(page_host))
 	_pages.append(_make_graphics_page(page_host))
 	_pages.append(_make_empty_page(page_host))
@@ -137,6 +138,28 @@ func _make_page_content(parent: Control) -> VBoxContainer:
 	column.add_theme_constant_override("separation", 10)
 	scroll.add_child(column)
 	return column
+
+
+func _make_sound_page(parent: Control) -> Control:
+	var column := _make_page_content(parent)
+	column.add_child(_section_title("ЗВУК"))
+	var volume := _make_slider_row(
+		column, "Общая громкость", 0.0, 1.0, 0.01, GameSettings.master_volume
+	)
+	_master_volume_value = volume["value"]
+	_master_volume_value.text = "%d%%" % roundi(GameSettings.master_volume * 100.0)
+	var slider: HSlider = volume["slider"]
+	slider.value_changed.connect(_on_master_volume_changed)
+
+	var description := Label.new()
+	description.text = (
+		"Громкость применяется ко всем звукам игры и сохраняется в настройках."
+	)
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.add_theme_font_size_override("font_size", 16)
+	description.add_theme_color_override("font_color", MenuStyle.MUTED)
+	column.add_child(description)
+	return column.get_parent().get_parent() as Control
 
 
 func _make_game_page(parent: Control) -> Control:
@@ -337,6 +360,11 @@ func _add_crosshair_slider(
 	var slider: HSlider = row["slider"]
 	slider.set_meta("value_label", row["value"])
 	return slider
+
+
+func _on_master_volume_changed(value: float) -> void:
+	_master_volume_value.text = "%d%%" % roundi(value * 100.0)
+	GameSettings.set_master_volume(value)
 
 
 func _on_sensitivity_changed(value: float) -> void:

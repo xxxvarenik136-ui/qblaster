@@ -14,6 +14,7 @@ var crosshair_length := 7.0
 var crosshair_thickness := 2.0
 var crosshair_color := Color(0.85, 0.98, 1.0, 0.8)
 var graphics_quality := 2
+var master_volume := 1.0
 
 var _control_positions: Dictionary = {}
 
@@ -21,6 +22,7 @@ var _control_positions: Dictionary = {}
 func _ready() -> void:
 	load_settings()
 	apply_graphics()
+	apply_audio()
 
 
 func load_settings() -> void:
@@ -44,6 +46,7 @@ func load_settings() -> void:
 	graphics_quality = clampi(
 		int(config.get_value("graphics", "quality", graphics_quality)), 0, 3
 	)
+	master_volume = clampf(float(config.get_value("audio", "master_volume", 1.0)), 0.0, 1.0)
 
 	for control_id in CONTROL_IDS:
 		var saved_position: Variant = config.get_value(
@@ -60,6 +63,7 @@ func save_settings() -> void:
 	config.set_value("crosshair", "thickness", crosshair_thickness)
 	config.set_value("crosshair", "color", crosshair_color)
 	config.set_value("graphics", "quality", graphics_quality)
+	config.set_value("audio", "master_volume", master_volume)
 	for control_id in CONTROL_IDS:
 		config.set_value(
 			"controls", control_id, _control_positions.get(control_id, DEFAULT_POSITION)
@@ -88,6 +92,24 @@ func set_graphics_quality(value: int) -> void:
 	apply_graphics()
 	save_settings()
 	changed.emit()
+
+
+func set_master_volume(value: float) -> void:
+	master_volume = clampf(value, 0.0, 1.0)
+	apply_audio()
+	save_settings()
+	changed.emit()
+
+
+func apply_audio() -> void:
+	var master := AudioServer.get_bus_index("Master")
+	if master < 0:
+		return
+	var muted := master_volume <= 0.001
+	AudioServer.set_bus_mute(master, muted)
+	AudioServer.set_bus_volume_db(
+		master, linear_to_db(clampf(master_volume, 0.0001, 1.0))
+	)
 
 
 func get_control_position(control_id: String) -> Vector2:

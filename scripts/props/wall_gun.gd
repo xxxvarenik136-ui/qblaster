@@ -9,6 +9,7 @@ const TRACER_SPEED := 55.0
 const TRACER_COLOR := Color(1.0, 0.28, 0.16)
 const FLASH_TIME := 0.09
 const TracerScene := preload("res://scenes/effects/bullet_tracer.tscn")
+const MuzzleFlashScene := preload("res://scenes/effects/muzzle_flash.tscn")
 
 @onready var _aim: Node3D = $Aim
 @onready var _muzzle: Marker3D = $Aim/Muzzle
@@ -70,6 +71,10 @@ func _fire_forward() -> void:
 	var tracer := TracerScene.instantiate()
 	scene.add_child(tracer)
 	tracer.setup(from, end_position, TRACER_SPEED, TRACER_COLOR)
+
+	var flash := MuzzleFlashScene.instantiate() as Sprite3D
+	scene.add_child(flash)
+	flash.global_position = from + direction * 0.05
 
 	if hits_player:
 		var delay := clampf(from.distance_to(end_position) / TRACER_SPEED, 0.05, 0.8)

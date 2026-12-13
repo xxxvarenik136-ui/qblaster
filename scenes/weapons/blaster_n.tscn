@@ -1,10 +1,10 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bk13il4hv57co"]
 
-[ext_resource type="PackedScene" path="res://blastersModel/Models/GLTF format/blasterN.glb" id="1_xfc5c"]
+[ext_resource type="PackedScene" uid="uid://bg6b0tmlirlki" path="res://blastersModel/Models/GLTF format/blasterN.glb" id="1_xfc5c"]
 
 [node name="BlasterN" type="Node3D" unique_id=319373612]
 
-[node name="Model" type="Node3D" parent="." unique_id=1442211057 instance=ExtResource("1_xfc5c")]
+[node name="Model" parent="." unique_id=1442211057 instance=ExtResource("1_xfc5c")]
 
 [node name="Grip" type="Marker3D" parent="." unique_id=1799914990]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, -0.076875, -0.295)
@@ -14,3 +14,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0, 0.14000005)
 
 [node name="Up" type="Marker3D" parent="." unique_id=1640285561]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0.15375, -0.14999998)
+
+[node name="flash" type="Marker3D" parent="." unique_id=1052249326]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14958858, 0.07637512, 0.14467621)
