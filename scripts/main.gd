@@ -2,6 +2,8 @@ extends Node3D
 ## Local game bootstrap. Later this node will also own the connection, player
 ## spawning and snapshot dispatch for the authoritative server.
 
+const PerformanceOverlay = preload("res://scripts/ui/performance_overlay.gd")
+
 @onready var _player: CharacterBody3D = $Player
 @onready var _controls: Control = $HUD/MobileControls
 @onready var _crosshair: Control = $HUD/Crosshair
@@ -26,6 +28,7 @@ func _ready() -> void:
 	_player.touch_look_sensitivity *= GameSettings.look_sensitivity
 	_crosshair.length = GameSettings.crosshair_length
 	_crosshair.thickness = GameSettings.crosshair_thickness
+	_crosshair.gap = GameSettings.crosshair_gap
 	_crosshair.base_color = GameSettings.crosshair_color
 	_crosshair.queue_redraw()
 
@@ -45,6 +48,10 @@ func _ready() -> void:
 	_health_bar.setup(_player)
 	_low_health_vignette.setup(_player)
 	_death_timer.setup(_player)
+
+	var performance_overlay := PerformanceOverlay.new()
+	performance_overlay.name = "PerformanceOverlay"
+	_hud.add_child(performance_overlay)
 	_wall_gun.setup(_player)
 	_controls.ui_blockers.append(_hotbar)
 	_controls.ui_blockers.append(_team_select)

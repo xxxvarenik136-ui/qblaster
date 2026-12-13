@@ -8,14 +8,20 @@ const CONTROL_IDS := ["joystick", "jump", "fire"]
 const DEFAULT_POSITION := Vector2(-1.0, -1.0)
 const QUALITY_NAMES := ["Низкое", "Среднее", "Высокое", "Максимальное"]
 const QUALITY_SCALES := [0.55, 0.70, 0.85, 1.0]
+const FPS_LIMITS := [0, 30, 60, 90]
 const GAMEPLAY_BUS := "Gameplay"
 
 var look_sensitivity := 1.0
 var crosshair_length := 7.0
 var crosshair_thickness := 2.0
+var crosshair_gap := 7.0
 var crosshair_color := Color(0.85, 0.98, 1.0, 0.8)
 var graphics_quality := 2
+var fps_limit := 0
 var master_volume := 1.0
+var show_fps := false
+var dev_show_polygons := false
+var dev_show_objects := false
 
 var _control_positions: Dictionary = {}
 
@@ -25,10 +31,12 @@ func _ready() -> void:
 	load_settings()
 	apply_graphics()
 	apply_audio()
+	apply_fps_limit()
 
 
 func load_settings() -> void:
 	graphics_quality = detect_recommended_quality()
+	fps_limit = 0
 	var config := ConfigFile.new()
 	if config.load(SETTINGS_PATH) != OK:
 		return
@@ -42,13 +50,21 @@ func load_settings() -> void:
 	crosshair_thickness = clampf(
 		float(config.get_value("crosshair", "thickness", 2.0)), 1.0, 8.0
 	)
+	crosshair_gap = clampf(
+		float(config.get_value("crosshair", "gap", 7.0)), 0.0, 24.0
+	)
 	var saved_color: Variant = config.get_value("crosshair", "color", crosshair_color)
 	if saved_color is Color:
 		crosshair_color = saved_color
 	graphics_quality = clampi(
 		int(config.get_value("graphics", "quality", graphics_quality)), 0, 3
 	)
+	var saved_fps_limit := int(config.get_value("graphics", "fps_limit", 0))
+	fps_limit = saved_fps_limit if saved_fps_limit in FPS_LIMITS else 0
 	master_volume = clampf(float(config.get_value("audio", "master_volume", 1.0)), 0.0, 1.0)
+	show_fps = bool(config.get_value("hud", "show_fps", false))
+	dev_show_polygons = bool(config.get_value("developer", "show_polygons", false))
+	dev_show_objects = bool(config.get_value("developer", "show_objects", false))
 
 	for control_id in CONTROL_IDS:
 		var saved_position: Variant = config.get_value(
@@ -63,9 +79,14 @@ func save_settings() -> void:
 	config.set_value("game", "look_sensitivity", look_sensitivity)
 	config.set_value("crosshair", "length", crosshair_length)
 	config.set_value("crosshair", "thickness", crosshair_thickness)
+	config.set_value("crosshair", "gap", crosshair_gap)
 	config.set_value("crosshair", "color", crosshair_color)
 	config.set_value("graphics", "quality", graphics_quality)
+	config.set_value("graphics", "fps_limit", fps_limit)
 	config.set_value("audio", "master_volume", master_volume)
+	config.set_value("hud", "show_fps", show_fps)
+	config.set_value("developer", "show_polygons", dev_show_polygons)
+	config.set_value("developer", "show_objects", dev_show_objects)
 	for control_id in CONTROL_IDS:
 		config.set_value(
 			"controls", control_id, _control_positions.get(control_id, DEFAULT_POSITION)
@@ -81,10 +102,35 @@ func set_look_sensitivity(value: float) -> void:
 	changed.emit()
 
 
-func set_crosshair(length_value: float, thickness_value: float, color_value: Color) -> void:
+func set_crosshair(
+	length_value: float,
+	thickness_value: float,
+	color_value: Color,
+	gap_value := -1.0
+) -> void:
 	crosshair_length = clampf(length_value, 3.0, 24.0)
 	crosshair_thickness = clampf(thickness_value, 1.0, 8.0)
+	if gap_value >= 0.0:
+		crosshair_gap = clampf(gap_value, 0.0, 24.0)
 	crosshair_color = color_value
+	save_settings()
+	changed.emit()
+
+
+func set_show_fps(value: bool) -> void:
+	show_fps = value
+	save_settings()
+	changed.emit()
+
+
+func set_dev_show_polygons(value: bool) -> void:
+	dev_show_polygons = value
+	save_settings()
+	changed.emit()
+
+
+func set_dev_show_objects(value: bool) -> void:
+	dev_show_objects = value
 	save_settings()
 	changed.emit()
 
@@ -94,6 +140,21 @@ func set_graphics_quality(value: int) -> void:
 	apply_graphics()
 	save_settings()
 	changed.emit()
+
+
+func set_fps_limit(value: int) -> void:
+	fps_limit = value if value in FPS_LIMITS else 0
+	apply_fps_limit()
+	save_settings()
+	changed.emit()
+
+
+func apply_fps_limit() -> void:
+	Engine.max_fps = fps_limit
+	# VSync would silently cap the requested limit to the display refresh rate.
+	# Disable it so 30/60/90 are exact and "unlimited" really means unlimited.
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 
 
 func set_master_volume(value: float) -> void:

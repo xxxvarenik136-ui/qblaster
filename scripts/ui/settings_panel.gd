@@ -4,22 +4,31 @@ extends Control
 const MenuStyle = preload("res://scripts/ui/menu_style.gd")
 const Crosshair = preload("res://scripts/ui/crosshair.gd")
 const LayoutEditor = preload("res://scripts/ui/control_layout_editor.gd")
+const DeveloperPanel = preload("res://scripts/ui/developer_panel.gd")
 
 var _pages: Array[Control] = []
 var _tab_buttons: Array[Button] = []
 var _tab_group := ButtonGroup.new()
 var _layout_editor: Control
+var _developer_panel: Control
 
 var _sensitivity_value: Label
 var _length_value: Label
 var _thickness_value: Label
+var _gap_value: Label
 var _length_slider: HSlider
 var _thickness_slider: HSlider
+var _gap_slider: HSlider
 var _crosshair_preview: Control
 var _color_picker: ColorPickerButton
 var _quality_options: OptionButton
 var _quality_scale: Label
+var _fps_limit_group := ButtonGroup.new()
+var _fps_limit_buttons: Array[Button] = []
 var _master_volume_value: Label
+var _fps_value: Label
+var _fps_toggle: Button
+var _fps_timer := 0.0
 
 
 func _ready() -> void:
@@ -87,22 +96,42 @@ func _ready() -> void:
 	_pages.append(_make_graphics_page(page_host))
 	_pages.append(_make_empty_page(page_host))
 	_select_tab(0)
+	set_process(false)
 
 
 func open() -> void:
 	visible = true
 	_select_tab(1)
+	_update_fps_label()
+	set_process(true)
 
 
 func close() -> void:
-	if is_instance_valid(_layout_editor):
+	if is_instance_valid(_layout_editor) or is_instance_valid(_developer_panel):
 		return
 	visible = false
+	set_process(false)
+
+
+func _process(delta: float) -> void:
+	if not visible or _fps_value == null:
+		return
+	_fps_timer -= delta
+	if _fps_timer <= 0.0:
+		_update_fps_label()
+
+
+func _update_fps_label() -> void:
+	_fps_timer = 0.25
+	if _fps_value != null:
+		_fps_value.text = "%d FPS" % Engine.get_frames_per_second()
 
 
 func handle_back() -> void:
 	if is_instance_valid(_layout_editor):
 		_layout_editor.call("_cancel")
+	elif is_instance_valid(_developer_panel):
+		_developer_panel.call("close")
 	else:
 		close()
 
@@ -165,6 +194,13 @@ func _make_sound_page(parent: Control) -> Control:
 func _make_game_page(parent: Control) -> Control:
 	var column := _make_page_content(parent)
 	column.add_child(_section_title("УПРАВЛЕНИЕ И ПРИЦЕЛ"))
+	_make_fps_row(column)
+
+	var developer_button := MenuStyle.make_button(
+		"РЕЖИМ РАЗРАБОТЧИКА", MenuStyle.MUTED, false, 17
+	)
+	developer_button.pressed.connect(_open_developer_panel)
+	column.add_child(developer_button)
 
 	var sensitivity := _make_slider_row(
 		column, "Чувствительность обзора", 0.25, 2.5, 0.05, GameSettings.look_sensitivity
@@ -187,6 +223,13 @@ func _make_game_page(parent: Control) -> Control:
 	_thickness_value = _thickness_slider.get_meta("value_label")
 	_thickness_value.text = "%.1f px" % GameSettings.crosshair_thickness
 	_thickness_slider.value_changed.connect(_on_crosshair_slider_changed)
+
+	_gap_slider = _add_crosshair_slider(
+		column, "Зазор прицела", 0.0, 24.0, 1.0, GameSettings.crosshair_gap
+	)
+	_gap_value = _gap_slider.get_meta("value_label")
+	_gap_value.text = "%d px" % roundi(GameSettings.crosshair_gap)
+	_gap_slider.value_changed.connect(_on_crosshair_slider_changed)
 
 	var color_row := HBoxContainer.new()
 	color_row.custom_minimum_size = Vector2(0.0, 42.0)
@@ -226,6 +269,7 @@ func _make_game_page(parent: Control) -> Control:
 	_crosshair_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_crosshair_preview.length = GameSettings.crosshair_length
 	_crosshair_preview.thickness = GameSettings.crosshair_thickness
+	_crosshair_preview.gap = GameSettings.crosshair_gap
 	_crosshair_preview.base_color = GameSettings.crosshair_color
 	preview_column.add_child(_crosshair_preview)
 
@@ -243,6 +287,30 @@ func _make_game_page(parent: Control) -> Control:
 
 func _make_graphics_page(parent: Control) -> Control:
 	var column := _make_page_content(parent)
+	column.add_child(_section_title("ОГРАНИЧЕНИЕ FPS"))
+	var fps_row := HBoxContainer.new()
+	fps_row.custom_minimum_size = Vector2(0.0, 44.0)
+	fps_row.add_theme_constant_override("separation", 8)
+	column.add_child(fps_row)
+	var options := [[30, "30 FPS"], [60, "60 FPS"], [90, "90 FPS"], [0, "БЕЗ ОГРАНИЧЕНИЙ"]]
+	for option in options:
+		var value: int = option[0]
+		var button := MenuStyle.make_button(option[1], MenuStyle.CYAN, false, 16)
+		button.toggle_mode = true
+		button.button_group = _fps_limit_group
+		button.button_pressed = GameSettings.fps_limit == value
+		button.custom_minimum_size.y = 44.0
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(_on_fps_limit_pressed.bind(value))
+		fps_row.add_child(button)
+		_fps_limit_buttons.append(button)
+	var fps_hint := Label.new()
+	fps_hint.text = "По умолчанию ограничение выключено; VSync отключён для точного лимита."
+	fps_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fps_hint.add_theme_font_size_override("font_size", 15)
+	fps_hint.add_theme_color_override("font_color", MenuStyle.MUTED)
+	column.add_child(fps_hint)
+
 	column.add_child(_section_title("РАЗРЕШЕНИЕ 3D-СЦЕНЫ"))
 
 	var quality_row := HBoxContainer.new()
@@ -362,6 +430,38 @@ func _add_crosshair_slider(
 	return slider
 
 
+func _make_fps_row(parent: VBoxContainer) -> void:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size = Vector2(0.0, 42.0)
+	row.add_theme_constant_override("separation", 16)
+	parent.add_child(row)
+	row.add_child(_row_label("Счётчик FPS"))
+
+	_fps_value = Label.new()
+	_fps_value.text = "%d FPS" % Engine.get_frames_per_second()
+	_fps_value.custom_minimum_size = Vector2(90.0, 0.0)
+	_fps_value.add_theme_font_size_override("font_size", 18)
+	_fps_value.add_theme_color_override("font_color", MenuStyle.CYAN)
+	row.add_child(_fps_value)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(spacer)
+
+	_fps_toggle = MenuStyle.make_button("", MenuStyle.CYAN, false, 16)
+	_fps_toggle.toggle_mode = true
+	_fps_toggle.button_pressed = GameSettings.show_fps
+	_fps_toggle.text = "ВКЛ" if GameSettings.show_fps else "ВЫКЛ"
+	_fps_toggle.custom_minimum_size = Vector2(110.0, 38.0)
+	_fps_toggle.toggled.connect(_on_fps_toggled)
+	row.add_child(_fps_toggle)
+
+
+func _on_fps_toggled(enabled: bool) -> void:
+	_fps_toggle.text = "ВКЛ" if enabled else "ВЫКЛ"
+	GameSettings.set_show_fps(enabled)
+
+
 func _on_master_volume_changed(value: float) -> void:
 	_master_volume_value.text = "%d%%" % roundi(value * 100.0)
 	GameSettings.set_master_volume(value)
@@ -382,14 +482,23 @@ func _on_crosshair_color_changed(_color: Color) -> void:
 
 func _apply_crosshair() -> void:
 	GameSettings.set_crosshair(
-		_length_slider.value, _thickness_slider.value, _color_picker.color
+		_length_slider.value,
+		_thickness_slider.value,
+		_color_picker.color,
+		_gap_slider.value
 	)
 	_length_value.text = "%d px" % roundi(_length_slider.value)
 	_thickness_value.text = "%.1f px" % _thickness_slider.value
+	_gap_value.text = "%d px" % roundi(_gap_slider.value)
 	_crosshair_preview.length = GameSettings.crosshair_length
 	_crosshair_preview.thickness = GameSettings.crosshair_thickness
+	_crosshair_preview.gap = GameSettings.crosshair_gap
 	_crosshair_preview.base_color = GameSettings.crosshair_color
 	_crosshair_preview.queue_redraw()
+
+
+func _on_fps_limit_pressed(value: int) -> void:
+	GameSettings.set_fps_limit(value)
 
 
 func _on_quality_selected(index: int) -> void:
@@ -421,3 +530,15 @@ func _open_layout_editor() -> void:
 
 func _on_layout_editor_closed() -> void:
 	_layout_editor = null
+
+
+func _open_developer_panel() -> void:
+	if is_instance_valid(_developer_panel):
+		return
+	_developer_panel = DeveloperPanel.new()
+	add_child(_developer_panel)
+	_developer_panel.closed.connect(_on_developer_panel_closed)
+
+
+func _on_developer_panel_closed() -> void:
+	_developer_panel = null

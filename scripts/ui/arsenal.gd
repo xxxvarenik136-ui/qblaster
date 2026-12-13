@@ -4,6 +4,7 @@ extends Node3D
 
 const MenuStyle = preload("res://scripts/ui/menu_style.gd")
 const UI_FONT = preload("res://assets/fonts/RussoOne-Regular.ttf")
+const PerformanceOverlay = preload("res://scripts/ui/performance_overlay.gd")
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 const DEATH_CAMERA_TARGET := Vector3(0.0, 1.4, -6.0)
 
@@ -35,6 +36,7 @@ func _ready() -> void:
 		_player.touch_look_sensitivity *= float(settings.look_sensitivity)
 		_crosshair.length = float(settings.crosshair_length)
 		_crosshair.thickness = float(settings.crosshair_thickness)
+		_crosshair.gap = float(settings.crosshair_gap)
 		_crosshair.base_color = settings.crosshair_color
 	_crosshair.queue_redraw()
 
@@ -51,6 +53,10 @@ func _ready() -> void:
 	_health_bar.setup(_player)
 	_low_health_vignette.setup(_player)
 	_death_timer.setup(_player)
+
+	var performance_overlay := PerformanceOverlay.new()
+	performance_overlay.name = "PerformanceOverlay"
+	_hud.add_child(performance_overlay)
 	_controls.ui_blockers.append(_hotbar)
 	_death_camera.look_at(DEATH_CAMERA_TARGET, Vector3.UP)
 	_player_camera.make_current()
