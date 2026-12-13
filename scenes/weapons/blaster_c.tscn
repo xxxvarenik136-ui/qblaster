@@ -14,3 +14,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0.365, 0.087)
 
 [node name="Up" type="Marker3D" parent="." unique_id=1094930694]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0.16999997, -0.15)
+
+[node name="flash" type="Marker3D" parent="." unique_id=517088116]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14958858, 0.020066671, 0.09518197)

@@ -1308,6 +1308,8 @@ func _setup_weapon_sounds() -> void:
 		player.max_distance = 35.0
 		player.volume_db = -3.0
 		player.top_level = true
+		if AudioServer.get_bus_index("Gameplay") >= 0:
+			player.bus = "Gameplay"
 		add_child(player)
 		_blaster_b_sound_players.append(player)
 

@@ -8,6 +8,7 @@ const CONTROL_IDS := ["joystick", "jump", "fire"]
 const DEFAULT_POSITION := Vector2(-1.0, -1.0)
 const QUALITY_NAMES := ["Низкое", "Среднее", "Высокое", "Максимальное"]
 const QUALITY_SCALES := [0.55, 0.70, 0.85, 1.0]
+const GAMEPLAY_BUS := "Gameplay"
 
 var look_sensitivity := 1.0
 var crosshair_length := 7.0
@@ -20,6 +21,7 @@ var _control_positions: Dictionary = {}
 
 
 func _ready() -> void:
+	_setup_gameplay_bus()
 	load_settings()
 	apply_graphics()
 	apply_audio()
@@ -110,6 +112,47 @@ func apply_audio() -> void:
 	AudioServer.set_bus_volume_db(
 		master, linear_to_db(clampf(master_volume, 0.0001, 1.0))
 	)
+
+
+func _setup_gameplay_bus() -> void:
+	var index := AudioServer.get_bus_index(GAMEPLAY_BUS)
+	if index < 0:
+		AudioServer.add_bus()
+		index = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(index, GAMEPLAY_BUS)
+		AudioServer.set_bus_send(index, "Master")
+
+	if AudioServer.get_bus_effect_count(index) > 0:
+		return
+
+	var eq := AudioEffectEQ6.new()
+	eq.set_band_gain_db(0, -4.0) # low rumble
+	eq.set_band_gain_db(1, -2.0)
+	eq.set_band_gain_db(2, 1.0)
+	eq.set_band_gain_db(3, 1.0)
+	eq.set_band_gain_db(4, 2.0) # presence
+	eq.set_band_gain_db(5, 1.0)
+	AudioServer.add_bus_effect(index, eq)
+
+	var compressor := AudioEffectCompressor.new()
+	compressor.threshold = -14.0
+	compressor.ratio = 3.0
+	compressor.gain = 2.0
+	compressor.attack_us = 5000.0
+	compressor.release_ms = 120.0
+	compressor.mix = 1.0
+	AudioServer.add_bus_effect(index, compressor)
+
+	var reverb := AudioEffectReverb.new()
+	reverb.room_size = 0.58
+	reverb.damping = 0.45
+	reverb.spread = 0.8
+	reverb.hipass = 0.3
+	reverb.dry = 0.86
+	reverb.wet = 0.24
+	reverb.predelay_msec = 20.0
+	reverb.predelay_feedback = 0.3
+	AudioServer.add_bus_effect(index, reverb)
 
 
 func get_control_position(control_id: String) -> Vector2:
