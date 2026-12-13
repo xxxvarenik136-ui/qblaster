@@ -593,8 +593,11 @@ func _on_auto_quality() -> void:
 func _update_quality_scale() -> void:
 	if _quality_scale == null:
 		return
-	var scale_percent := roundi(GameSettings.QUALITY_SCALES[GameSettings.graphics_quality] * 100.0)
-	_quality_scale.text = "Масштаб рендера: %d%%" % scale_percent
+	var scale_percent := roundi(GameSettings.get_render_scale() * 100.0)
+	var render_size := GameSettings.get_render_size()
+	_quality_scale.text = "Масштаб рендера: %d%%   ·   3D: %d×%d" % [
+		scale_percent, render_size.x, render_size.y
+	]
 
 
 func _open_layout_editor() -> void:

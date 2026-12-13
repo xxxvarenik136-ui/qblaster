@@ -17,6 +17,9 @@ var live_fps := 0.0
 var elapsed := 0.0
 var running := false
 
+var _game_settings: Node
+var _adaptive_was_on := true
+
 
 func start() -> void:
 	if running:
@@ -34,6 +37,11 @@ func _run() -> void:
 	var previous_max_fps := Engine.max_fps
 	var previous_vsync := DisplayServer.window_get_vsync_mode()
 	Engine.max_fps = 0
+	# Adaptive resolution would change the render scale mid-run and skew results.
+	_game_settings = tree.root.get_node_or_null("GameSettings")
+	if _game_settings != null and _game_settings.has_method("set_adaptive_resolution"):
+		_adaptive_was_on = bool(_game_settings.get("adaptive_resolution"))
+		_game_settings.call("set_adaptive_resolution", false)
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 
@@ -162,6 +170,9 @@ func _calculate(samples: Array[float]) -> Dictionary:
 
 
 func _finish(results: Dictionary) -> void:
+	if _game_settings != null and _game_settings.has_method("set_adaptive_resolution"):
+		_game_settings.call("set_adaptive_resolution", _adaptive_was_on)
+	_game_settings = null
 	live_fps = 0.0
 	running = false
 	finished.emit(results)
