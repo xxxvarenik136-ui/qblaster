@@ -26,6 +26,7 @@ const TEAM_MODELS := {
 	"blue": preload("res://KayKit_Character_Animations_1.1/bluedygreen_manny.glb"),
 	"red": preload("res://KayKit_Character_Animations_1.1/redyelow_manny.glb"),
 }
+const MUZZLE_FLASH_SCENE := preload("res://scenes/effects/muzzle_flash.tscn")
 
 const MAX_INPUT_HISTORY := 128
 ## Default interval between shots; individual weapons override it below.
@@ -166,6 +167,8 @@ var _fire_delay := 0.0
 var _burst_remaining := 0
 var _burst_timer := 0.0
 var _muzzle_flash: MeshInstance3D
+var _muzzle_flash_pivot: Node3D
+var _muzzle_flash_sprite: Sprite3D
 var _muzzle_timer := 0.0
 var _blaster_b_sound_players: Array[AudioStreamPlayer3D] = []
 
@@ -469,9 +472,7 @@ func _die() -> void:
 	_fire_weight = 0.0
 	if _fire_player != null:
 		_fire_player.stop()
-	_muzzle_timer = 0.0
-	if _muzzle_flash != null:
-		_muzzle_flash.visible = false
+	_hide_muzzle_flash()
 	velocity = Vector3.ZERO
 	_touch_move = Vector2.ZERO
 	_jump_buffered = 0.0
@@ -888,6 +889,7 @@ func _attach_weapon() -> void:
 	var up_correction := _weapon_up_slot - _weapon_forward_slot * _weapon_up_slot.dot(_weapon_forward_slot)
 	if up_correction.length_squared() > 0.0001:
 		_weapon_up_slot = up_correction.normalized()
+	_attach_muzzle_flash_to_weapon()
 
 
 func _setup_fire_animation() -> void:
@@ -1051,8 +1053,14 @@ func _sample_base_rotation(bone_name: String, time_offset := 0.0) -> Quaternion:
 
 
 func _setup_muzzle_flash() -> void:
-	if _muzzle_flash != null:
+	if _muzzle_flash_pivot != null:
 		return
+
+	# Everything below lives under a pivot that gets parented to the weapon's
+	# `flash` marker, so the flash follows the gun through recoil and sway.
+	_muzzle_flash_pivot = Node3D.new()
+	_muzzle_flash_pivot.name = "MuzzleFlash"
+	add_child(_muzzle_flash_pivot)
 
 	var flash_material := StandardMaterial3D.new()
 	flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -1068,18 +1076,82 @@ func _setup_muzzle_flash() -> void:
 	flash_mesh.rings = 8
 
 	_muzzle_flash = MeshInstance3D.new()
-	_muzzle_flash.name = "MuzzleFlash"
+	_muzzle_flash.name = "Glow"
 	_muzzle_flash.mesh = flash_mesh
 	_muzzle_flash.material_override = flash_material
 	_muzzle_flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_muzzle_flash.visible = false
-	add_child(_muzzle_flash)
+	_muzzle_flash_pivot.add_child(_muzzle_flash)
 
 	var flash_light := OmniLight3D.new()
 	flash_light.light_color = Color(1.0, 0.6, 0.2)
 	flash_light.light_energy = 1.8
 	flash_light.omni_range = 3.0
 	_muzzle_flash.add_child(flash_light)
+
+	_muzzle_flash_sprite = MUZZLE_FLASH_SCENE.instantiate() as Sprite3D
+	_muzzle_flash_sprite.name = "Flame"
+	# Oriented manually every frame: it has to face the camera but still
+	# inherit the weapon's position/rotation from its parent.
+	_muzzle_flash_sprite.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	_muzzle_flash_sprite.visible = false
+	_muzzle_flash_sprite.finished.connect(_on_muzzle_flash_sprite_finished)
+	_muzzle_flash_pivot.add_child(_muzzle_flash_sprite)
+	_muzzle_flash_sprite.stop()
+
+	_attach_muzzle_flash_to_weapon()
+
+
+## Reparents the flash under the current weapon's `flash` marker and keeps its
+## world size independent of `weapon_scale`.
+func _attach_muzzle_flash_to_weapon() -> void:
+	if _muzzle_flash_pivot == null:
+		return
+	var marker: Node3D = null
+	if _weapon != null:
+		marker = _find_weapon_flash_marker(_weapon)
+	var parent: Node3D = marker if marker != null else self
+	var parent_scale := 1.0
+	if marker != null:
+		parent_scale = maxf(_weapon.global_transform.basis.get_scale().x, 0.001)
+	if _muzzle_flash_pivot.get_parent() != parent:
+		_muzzle_flash_pivot.reparent(parent, false)
+	_muzzle_flash_pivot.position = Vector3(0.0, 0.0, 0.05)
+	_muzzle_flash_pivot.rotation = Vector3.ZERO
+	_muzzle_flash_pivot.scale = Vector3.ONE * (1.0 / parent_scale)
+	_hide_muzzle_flash()
+
+
+func _hide_muzzle_flash() -> void:
+	_muzzle_timer = 0.0
+	if _muzzle_flash != null:
+		_muzzle_flash.visible = false
+	if _muzzle_flash_sprite != null:
+		_muzzle_flash_sprite.stop()
+		_muzzle_flash_sprite.visible = false
+
+
+func _on_muzzle_flash_sprite_finished() -> void:
+	if _muzzle_flash_sprite == null:
+		return
+	_muzzle_flash_sprite.stop()
+	_muzzle_flash_sprite.visible = false
+
+
+func _orient_muzzle_flash_sprite() -> void:
+	if _camera == null or _weapon == null or _muzzle_flash_sprite == null:
+		return
+	var cam_basis := _camera.global_transform.basis
+	var barrel := _weapon.global_transform.basis.z.normalized()
+	var cam_forward := -cam_basis.z
+	var projected := barrel - cam_forward * barrel.dot(cam_forward)
+	var roll := 0.0
+	if projected.length_squared() > 0.0001:
+		projected = projected.normalized()
+		roll = atan2(projected.dot(cam_basis.y), projected.dot(cam_basis.x))
+	var sprite_transform := _muzzle_flash_sprite.global_transform
+	sprite_transform.basis = cam_basis * Basis(Vector3(0.0, 0.0, 1.0), roll)
+	_muzzle_flash_sprite.global_transform = sprite_transform
 
 
 
@@ -1259,24 +1331,17 @@ func _find_weapon_flash_marker(weapon: Node3D) -> Node3D:
 
 
 func _spawn_muzzle_flash(muzzle_marker: Node3D) -> void:
-	var flash := EffectPool.acquire("muzzle_flash") as Sprite3D
-	flash.setup()
-
-	var barrel := -global_transform.basis.z
-	if _weapon != null:
-		barrel = _weapon.global_transform.basis.z
-	barrel = barrel.normalized()
-	flash.global_position = muzzle_marker.global_position + barrel * 0.05
-
-	# Keep the flash readable from the camera and turn its flame toward the
-	# barrel direction as projected on screen.
-	var cam_right := _camera.global_transform.basis.x
-	var cam_up := _camera.global_transform.basis.y
-	var cam_forward := -_camera.global_transform.basis.z
-	var projected := barrel - cam_forward * barrel.dot(cam_forward)
-	if projected.length_squared() > 0.0001:
-		projected = projected.normalized()
-		flash.rotation.z = atan2(projected.dot(cam_up), projected.dot(cam_right))
+	if _muzzle_flash_pivot == null:
+		return
+	if _muzzle_flash_pivot.get_parent() != muzzle_marker:
+		_attach_muzzle_flash_to_weapon()
+	if _muzzle_flash != null:
+		_muzzle_flash.visible = true
+		_muzzle_timer = 0.05
+	if _muzzle_flash_sprite != null:
+		_muzzle_flash_sprite.visible = true
+		_muzzle_flash_sprite.setup()
+		_orient_muzzle_flash_sprite()
 
 
 func _setup_weapon_sounds() -> void:
@@ -1347,8 +1412,9 @@ func _spawn_impact(position: Vector3) -> void:
 
 
 func _update_muzzle_flash(delta: float) -> void:
-	if _muzzle_timer <= 0.0:
-		return
-	_muzzle_timer -= delta
-	if _muzzle_timer <= 0.0 and _muzzle_flash != null:
-		_muzzle_flash.visible = false
+	if _muzzle_timer > 0.0:
+		_muzzle_timer -= delta
+		if _muzzle_timer <= 0.0 and _muzzle_flash != null:
+			_muzzle_flash.visible = false
+	if _muzzle_flash_sprite != null and _muzzle_flash_sprite.visible:
+		_orient_muzzle_flash_sprite()
