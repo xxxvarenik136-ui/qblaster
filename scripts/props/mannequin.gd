@@ -8,7 +8,6 @@ signal died
 const HIT_FLASH_TIME := 0.1
 const HEAD_MIN_Y := 1.72
 const ROBOT_BLOW_CENTER_HEIGHT := 1.1
-const ROBOT_BLOW_SCENE := preload("res://scenes/effects/robot_blow.tscn")
 
 @export var max_health := 100
 

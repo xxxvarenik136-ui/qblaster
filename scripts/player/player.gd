@@ -17,10 +17,6 @@ signal respawned
 ## - Presentation (model, lens, animation) happens outside `simulate()`.
 
 const InputFrame := preload("res://scripts/net/player_input_frame.gd")
-const TracerScene := preload("res://scenes/effects/bullet_tracer.tscn")
-const BulletHoleScene := preload("res://scenes/effects/bullet_hole.tscn")
-const ImpactSparksScene := preload("res://scenes/effects/impact_sparks.tscn")
-const MuzzleFlashScene := preload("res://scenes/effects/muzzle_flash.tscn")
 const BlasterBShotSounds := [
 	preload("res://sounds/guns/BlasterB/shotB1.wav"),
 	preload("res://sounds/guns/BlasterB/shot2B.wav"),

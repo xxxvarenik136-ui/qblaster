@@ -25,6 +25,10 @@ var _quality_options: OptionButton
 var _quality_scale: Label
 var _fps_limit_group := ButtonGroup.new()
 var _fps_limit_buttons: Array[Button] = []
+var _shadow_group := ButtonGroup.new()
+var _shadow_buttons: Array[Button] = []
+var _aa_group := ButtonGroup.new()
+var _aa_buttons: Array[Button] = []
 var _master_volume_value: Label
 var _fps_value: Label
 var _fps_toggle: Button
@@ -311,6 +315,40 @@ func _make_graphics_page(parent: Control) -> Control:
 	fps_hint.add_theme_color_override("font_color", MenuStyle.MUTED)
 	column.add_child(fps_hint)
 
+	column.add_child(_section_title("ТЕНИ"))
+	_make_choice_row(
+		column,
+		[0, 1, 2, 3],
+		["ВЫКЛ", "НИЗКИЕ", "СРЕДНИЕ", "МАКС"],
+		_shadow_group,
+		_shadow_buttons,
+		GameSettings.shadow_quality,
+		_on_shadow_selected
+	)
+	column.add_child(_section_title("СГЛАЖИВАНИЕ"))
+	_make_choice_row(
+		column,
+		[0, 1, 2, 3],
+		["ВЫКЛ", "FXAA", "MSAA 2x", "MSAA 4x"],
+		_aa_group,
+		_aa_buttons,
+		GameSettings.antialiasing,
+		_on_aa_selected
+	)
+
+	column.add_child(_section_title("ПРЕСЕТЫ"))
+	var preset_row := HBoxContainer.new()
+	preset_row.custom_minimum_size = Vector2(0.0, 44.0)
+	preset_row.add_theme_constant_override("separation", 8)
+	column.add_child(preset_row)
+	var preset_names := ["МИН", "СРЕДНИЕ", "МАКС"]
+	for index in preset_names.size():
+		var button := MenuStyle.make_button(preset_names[index], MenuStyle.CYAN, false, 16)
+		button.custom_minimum_size.y = 42.0
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(_on_graphics_preset.bind(index))
+		preset_row.add_child(button)
+
 	column.add_child(_section_title("РАЗРЕШЕНИЕ 3D-СЦЕНЫ"))
 
 	var quality_row := HBoxContainer.new()
@@ -495,6 +533,43 @@ func _apply_crosshair() -> void:
 	_crosshair_preview.gap = GameSettings.crosshair_gap
 	_crosshair_preview.base_color = GameSettings.crosshair_color
 	_crosshair_preview.queue_redraw()
+
+
+func _make_choice_row(
+	parent: VBoxContainer,
+	values: Array,
+	labels: Array,
+	group: ButtonGroup,
+	buttons: Array[Button],
+	selected: int,
+	callback: Callable
+) -> void:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size = Vector2(0.0, 44.0)
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+	for index in values.size():
+		var button := MenuStyle.make_button(labels[index], MenuStyle.CYAN, false, 15)
+		button.toggle_mode = true
+		button.button_group = group
+		button.button_pressed = selected == values[index]
+		button.custom_minimum_size.y = 42.0
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(callback.bind(values[index]))
+		row.add_child(button)
+		buttons.append(button)
+
+
+func _on_shadow_selected(value: int) -> void:
+	GameSettings.set_shadow_quality(value)
+
+
+func _on_aa_selected(value: int) -> void:
+	GameSettings.set_antialiasing(value)
+
+
+func _on_graphics_preset(index: int) -> void:
+	GameSettings.set_graphics_preset(index)
 
 
 func _on_fps_limit_pressed(value: int) -> void:

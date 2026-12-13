@@ -8,8 +8,6 @@ const MAX_DISTANCE := 60.0
 const TRACER_SPEED := 55.0
 const TRACER_COLOR := Color(1.0, 0.28, 0.16)
 const FLASH_TIME := 0.09
-const TracerScene := preload("res://scenes/effects/bullet_tracer.tscn")
-const MuzzleFlashScene := preload("res://scenes/effects/muzzle_flash.tscn")
 
 @onready var _aim: Node3D = $Aim
 @onready var _muzzle: Marker3D = $Aim/Muzzle
@@ -68,8 +66,7 @@ func _fire_forward() -> void:
 		end_position = hit["position"]
 		hits_player = hit.get("collider") == _player
 
-	var tracer := TracerScene.instantiate()
-	scene.add_child(tracer)
+	var tracer := EffectPool.acquire("tracer")
 	tracer.setup(from, end_position, TRACER_SPEED, TRACER_COLOR)
 
 	var flash := EffectPool.acquire("muzzle_flash") as Sprite3D

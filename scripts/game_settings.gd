@@ -17,6 +17,8 @@ var crosshair_thickness := 2.0
 var crosshair_gap := 7.0
 var crosshair_color := Color(0.85, 0.98, 1.0, 0.8)
 var graphics_quality := 2
+var shadow_quality := 2
+var antialiasing := 1
 var fps_limit := 0
 var master_volume := 1.0
 var show_fps := false
@@ -32,6 +34,8 @@ func _ready() -> void:
 	apply_graphics()
 	apply_audio()
 	apply_fps_limit()
+	get_tree().scene_changed.connect(_on_scene_changed)
+	call_deferred("_apply_shadow_settings")
 
 
 func load_settings() -> void:
@@ -59,6 +63,8 @@ func load_settings() -> void:
 	graphics_quality = clampi(
 		int(config.get_value("graphics", "quality", graphics_quality)), 0, 3
 	)
+	shadow_quality = clampi(int(config.get_value("graphics", "shadow_quality", 2)), 0, 3)
+	antialiasing = clampi(int(config.get_value("graphics", "antialiasing", 1)), 0, 3)
 	var saved_fps_limit := int(config.get_value("graphics", "fps_limit", 0))
 	fps_limit = saved_fps_limit if saved_fps_limit in FPS_LIMITS else 0
 	master_volume = clampf(float(config.get_value("audio", "master_volume", 1.0)), 0.0, 1.0)
@@ -82,6 +88,8 @@ func save_settings() -> void:
 	config.set_value("crosshair", "gap", crosshair_gap)
 	config.set_value("crosshair", "color", crosshair_color)
 	config.set_value("graphics", "quality", graphics_quality)
+	config.set_value("graphics", "shadow_quality", shadow_quality)
+	config.set_value("graphics", "antialiasing", antialiasing)
 	config.set_value("graphics", "fps_limit", fps_limit)
 	config.set_value("audio", "master_volume", master_volume)
 	config.set_value("hud", "show_fps", show_fps)
@@ -140,6 +148,73 @@ func set_graphics_quality(value: int) -> void:
 	apply_graphics()
 	save_settings()
 	changed.emit()
+
+
+func set_shadow_quality(value: int) -> void:
+	shadow_quality = clampi(value, 0, 3)
+	_apply_shadow_settings()
+	save_settings()
+	changed.emit()
+
+
+func set_antialiasing(value: int) -> void:
+	antialiasing = clampi(value, 0, 3)
+	apply_antialiasing()
+	save_settings()
+	changed.emit()
+
+
+func set_graphics_preset(index: int) -> void:
+	match index:
+		0:
+			graphics_quality = 0
+			shadow_quality = 0
+			antialiasing = 0
+		1:
+			graphics_quality = 2
+			shadow_quality = 2
+			antialiasing = 1
+		2:
+			graphics_quality = 3
+			shadow_quality = 3
+			antialiasing = 3
+	apply_graphics()
+	_apply_shadow_settings()
+	save_settings()
+	changed.emit()
+
+
+func apply_antialiasing() -> void:
+	var viewport := get_tree().root
+	match antialiasing:
+		0:
+			viewport.msaa_3d = Viewport.MSAA_DISABLED
+			viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+		1:
+			viewport.msaa_3d = Viewport.MSAA_DISABLED
+			viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+		2:
+			viewport.msaa_3d = Viewport.MSAA_2X
+			viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+		3:
+			viewport.msaa_3d = Viewport.MSAA_4X
+			viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+
+
+func _apply_shadow_settings() -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	for node in scene.find_children("*", "DirectionalLight3D", true, false):
+		var light := node as DirectionalLight3D
+		light.shadow_enabled = shadow_quality > 0
+		if shadow_quality > 0:
+			light.directional_shadow_mode = 1 if shadow_quality < 3 else 2
+			light.directional_shadow_max_distance = [30.0, 60.0, 120.0][shadow_quality - 1]
+
+
+func _on_scene_changed() -> void:
+	call_deferred("_apply_shadow_settings")
 
 
 func set_fps_limit(value: int) -> void:
@@ -234,20 +309,7 @@ func apply_graphics() -> void:
 		return
 	var viewport := get_tree().root
 	viewport.scaling_3d_scale = QUALITY_SCALES[graphics_quality]
-	match graphics_quality:
-		0:
-			viewport.msaa_3d = Viewport.MSAA_DISABLED
-			viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
-		1, 2:
-			viewport.msaa_3d = Viewport.MSAA_2X
-			viewport.screen_space_aa = (
-				Viewport.SCREEN_SPACE_AA_DISABLED
-				if graphics_quality == 1
-				else Viewport.SCREEN_SPACE_AA_FXAA
-			)
-		3:
-			viewport.msaa_3d = Viewport.MSAA_4X
-			viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	apply_antialiasing()
 
 
 func get_quality_name(index: int = -1) -> String:
