@@ -2,11 +2,13 @@ extends Control
 ## Modal developer diagnostics menu opened from the settings panel.
 
 signal closed
+signal benchmark_requested
 
 const MenuStyle = preload("res://scripts/ui/menu_style.gd")
 
 var _polygon_toggle: Button
 var _object_toggle: Button
+var _benchmark_button: Button
 
 
 func _ready() -> void:
@@ -25,8 +27,8 @@ func _ready() -> void:
 	panel.anchor_bottom = 0.5
 	panel.offset_left = -300.0
 	panel.offset_right = 300.0
-	panel.offset_top = -190.0
-	panel.offset_bottom = 190.0
+	panel.offset_top = -235.0
+	panel.offset_bottom = 235.0
 	panel.add_theme_stylebox_override(
 		"panel",
 		MenuStyle.style_box(Color(0.012, 0.025, 0.043, 0.99), MenuStyle.CYAN, 2, 10)
@@ -60,6 +62,21 @@ func _ready() -> void:
 		column, "Объекты в кадре и на карте", GameSettings.dev_show_objects
 	)
 	_object_toggle.toggled.connect(_on_objects_toggled)
+
+	var bench_hint := Label.new()
+	bench_hint.text = "Бенчмарк: пролёт камеры, доп. манекены, стрельба из ПП."
+	bench_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bench_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bench_hint.add_theme_font_size_override("font_size", 14)
+	bench_hint.add_theme_color_override("font_color", MenuStyle.MUTED)
+	column.add_child(bench_hint)
+
+	_benchmark_button = MenuStyle.make_button(
+		"▶  ЗАПУСТИТЬ БЕНЧМАРК", MenuStyle.CYAN, true, 18
+	)
+	_benchmark_button.custom_minimum_size = Vector2(0.0, 52.0)
+	_benchmark_button.pressed.connect(_on_benchmark_pressed)
+	column.add_child(_benchmark_button)
 
 	var close_button := MenuStyle.make_button("ЗАКРЫТЬ", MenuStyle.CYAN, true, 18)
 	close_button.custom_minimum_size = Vector2(0.0, 48.0)
@@ -98,6 +115,12 @@ func _on_polygons_toggled(enabled: bool) -> void:
 func _on_objects_toggled(enabled: bool) -> void:
 	_object_toggle.text = "ВКЛ" if enabled else "ВЫКЛ"
 	GameSettings.set_dev_show_objects(enabled)
+
+
+func _on_benchmark_pressed() -> void:
+	_benchmark_button.disabled = true
+	_benchmark_button.text = "ЗАПУСК..."
+	benchmark_requested.emit()
 
 
 func close() -> void:

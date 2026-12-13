@@ -1,6 +1,8 @@
 extends Control
 ## Four-tab settings dialog shown over the live main-menu scene.
 
+signal benchmark_requested
+
 const MenuStyle = preload("res://scripts/ui/menu_style.gd")
 const Crosshair = preload("res://scripts/ui/crosshair.gd")
 const LayoutEditor = preload("res://scripts/ui/control_layout_editor.gd")
@@ -613,7 +615,19 @@ func _open_developer_panel() -> void:
 	_developer_panel = DeveloperPanel.new()
 	add_child(_developer_panel)
 	_developer_panel.closed.connect(_on_developer_panel_closed)
+	_developer_panel.benchmark_requested.connect(_on_benchmark_requested)
 
 
 func _on_developer_panel_closed() -> void:
 	_developer_panel = null
+
+
+func _on_benchmark_requested() -> void:
+	# Close the developer panel and the settings dialog, then let the menu run
+	# the benchmark and show the results plate.
+	if is_instance_valid(_developer_panel):
+		_developer_panel.call("close")
+	_developer_panel = null
+	visible = false
+	set_process(false)
+	benchmark_requested.emit()

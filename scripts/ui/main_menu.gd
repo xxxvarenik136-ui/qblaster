@@ -19,18 +19,34 @@ const NAVY := Color(0.018, 0.055, 0.105)
 var _settings: Control
 var _friends_dialog: Control
 var _transitioning := false
+var _main_ui: Control
+var _benchmark_runner: BenchmarkRunner
+var _benchmark_overlay: Control
+var _benchmark_status: Label
+var _benchmark_results: Control
+var _benchmark_stats: VBoxContainer
+var _benchmark_frames: Label
+var _benchmark_running := false
 
 
 func _ready() -> void:
 	_remove_drones()
 	_setup_hero()
 	_build_main_ui()
+	_main_ui = _menu_layer.get_node("MainMenuUI")
 	_settings = SettingsPanel.new()
 	_menu_layer.add_child(_settings)
 	_settings.visible = false
+	_settings.benchmark_requested.connect(_run_benchmark)
 	_friends_dialog = _build_friends_dialog()
 	_menu_layer.add_child(_friends_dialog)
 	_friends_dialog.visible = false
+	_benchmark_overlay = _build_benchmark_overlay()
+	_menu_layer.add_child(_benchmark_overlay)
+	_benchmark_overlay.visible = false
+	_benchmark_results = _build_benchmark_results()
+	_menu_layer.add_child(_benchmark_results)
+	_benchmark_results.visible = false
 
 
 func _remove_drones() -> void:
@@ -346,6 +362,199 @@ func _build_friends_dialog() -> Control:
 	close_button.pressed.connect(func() -> void: overlay.visible = false)
 	column.add_child(close_button)
 	return overlay
+
+
+func _build_benchmark_overlay() -> Control:
+	var overlay := Control.new()
+	overlay.name = "BenchmarkOverlay"
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.003, 0.009, 0.017, 0.86)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(dim)
+
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 0.5
+	panel.anchor_bottom = 0.5
+	panel.offset_left = -320.0
+	panel.offset_right = 320.0
+	panel.offset_top = -140.0
+	panel.offset_bottom = 140.0
+	panel.add_theme_stylebox_override(
+		"panel",
+		MenuStyle.style_box(Color(0.012, 0.025, 0.043, 0.99), MenuStyle.CYAN, 2, 10)
+	)
+	overlay.add_child(panel)
+
+	var column := VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override("separation", 16)
+	panel.add_child(column)
+
+	var title := _make_label("БЕНЧМАРК", 36, GOLD)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_outline_color", NAVY)
+	title.add_theme_constant_override("outline_size", 6)
+	column.add_child(title)
+
+	var subtitle := _make_label(
+		"ПРОЛЁТ КАМЕРЫ · 12 СЕК · СТРЕЛЬБА ИЗ ПП", 15, MenuStyle.CYAN
+	)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(subtitle)
+
+	_benchmark_status = _make_label("ПРОГРЕВ СЦЕНЫ...", 24, MenuStyle.TEXT)
+	_benchmark_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_benchmark_status)
+
+	var hint := _make_label("Не закрывайте окно игры.", 14, MenuStyle.MUTED)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(hint)
+	return overlay
+
+
+func _build_benchmark_results() -> Control:
+	var overlay := Control.new()
+	overlay.name = "BenchmarkResults"
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.003, 0.009, 0.017, 0.82)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(dim)
+
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 0.5
+	panel.anchor_bottom = 0.5
+	panel.offset_left = -340.0
+	panel.offset_right = 340.0
+	panel.offset_top = -300.0
+	panel.offset_bottom = 300.0
+	panel.add_theme_stylebox_override(
+		"panel",
+		MenuStyle.style_box(Color(0.012, 0.025, 0.043, 0.99), GOLD, 2, 12)
+	)
+	overlay.add_child(panel)
+
+	var column := VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override("separation", 14)
+	panel.add_child(column)
+
+	var title := _make_label("РЕЗУЛЬТАТЫ БЕНЧМАРКА", 32, GOLD)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_outline_color", NAVY)
+	title.add_theme_constant_override("outline_size", 6)
+	column.add_child(title)
+
+	var subtitle := _make_label(
+		"ARENA FLIGHT · ДОП. МАНЕКЕНЫ · НЕПРЕРЫВНЫЙ ОГОНЬ", 14, MenuStyle.CYAN
+	)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(subtitle)
+
+	_benchmark_stats = VBoxContainer.new()
+	_benchmark_stats.add_theme_constant_override("separation", 10)
+	column.add_child(_benchmark_stats)
+
+	_benchmark_frames = _make_label("", 15, MenuStyle.MUTED)
+	_benchmark_frames.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_benchmark_frames)
+
+	var close_button := MenuStyle.make_button("ЗАКРЫТЬ", MenuStyle.CYAN, true, 19)
+	close_button.custom_minimum_size = Vector2(0.0, 54.0)
+	close_button.pressed.connect(func() -> void: overlay.visible = false)
+	column.add_child(close_button)
+	return overlay
+
+
+func _make_stat_row(title: String, accent: Color) -> Label:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	_benchmark_stats.add_child(row)
+
+	var name_label := _make_label(title, 18, MenuStyle.MUTED)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(name_label)
+
+	var value := _make_label("--", 34, accent)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value.add_theme_color_override("font_outline_color", NAVY)
+	value.add_theme_constant_override("outline_size", 6)
+	row.add_child(value)
+	return value
+
+
+func _show_benchmark_results(results: Dictionary) -> void:
+	# Rebuild the stat rows so the plate always shows exactly four values.
+	for child in _benchmark_stats.get_children():
+		child.free()
+
+	if results.is_empty():
+		var failed := _make_label("БЕНЧМАРК НЕ ЗАПУСТИЛСЯ", 26, MenuStyle.DANGER)
+		failed.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_benchmark_stats.add_child(failed)
+		_benchmark_frames.text = ""
+	else:
+		_make_stat_row("МАКС FPS", GOLD).text = "%.1f" % results["fps_max"]
+		_make_stat_row("МИН FPS", MenuStyle.DANGER).text = "%.1f" % results["fps_min"]
+		_make_stat_row("СРЕДНИЙ FPS", MenuStyle.CYAN).text = "%.1f" % results["fps_avg"]
+		_make_stat_row(
+			"0.1% LOW FPS", Color(1.0, 0.82, 0.35)
+		).text = "%.1f" % results["fps_low"]
+		_benchmark_frames.text = "КАДРОВ: %d   ·   ДЛИТЕЛЬНОСТЬ: %d СЕК   ·   FPS-ЛИМИТ: %s" % [
+			int(results["frames"]),
+			int(results["seconds"]),
+			"ВЫКЛ" if int(GameSettings.get("fps_limit")) == 0 else str(GameSettings.get("fps_limit")),
+		]
+
+	_benchmark_results.visible = true
+
+
+func _run_benchmark() -> void:
+	if _benchmark_running:
+		return
+	_benchmark_running = true
+	_benchmark_results.visible = false
+	_main_ui.visible = false
+	_friends_dialog.visible = false
+	_settings.visible = false
+	_benchmark_overlay.visible = true
+	_benchmark_status.text = "ПРОГРЕВ СЦЕНЫ..."
+
+	_benchmark_runner = BenchmarkRunner.new()
+	_menu_layer.add_child(_benchmark_runner)
+	_benchmark_runner.start()
+	var results: Dictionary = await _benchmark_runner.finished
+
+	_benchmark_runner.queue_free()
+	_benchmark_runner = null
+	_benchmark_overlay.visible = false
+	_benchmark_running = false
+	_camera.make_current()
+	_main_ui.visible = true
+	_show_benchmark_results(results)
+
+
+func _process(_delta: float) -> void:
+	if not _benchmark_running or _benchmark_runner == null:
+		return
+	if _benchmark_runner.elapsed <= 0.0:
+		_benchmark_status.text = "ПРОГРЕВ СЦЕНЫ..."
+	else:
+		_benchmark_status.text = "FPS: %d      %.1f / %.0f СЕК" % [
+			int(_benchmark_runner.live_fps),
+			_benchmark_runner.elapsed,
+			BenchmarkRunner.DURATION_SECONDS,
+		]
 
 
 func _play() -> void:
