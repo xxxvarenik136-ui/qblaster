@@ -1,0 +1,51 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/effects/impact_flash.gd" id="1_script"]
+
+[sub_resource type="SphereMesh" id="CoreMesh"]
+radius = 0.045
+height = 0.09
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="GlowMesh"]
+radius = 0.13
+height = 0.26
+radial_segments = 16
+rings = 8
+
+[sub_resource type="StandardMaterial3D" id="CoreMaterial"]
+shading_mode = 0
+transparency = 1
+albedo_color = Color(1, 0.55, 0.2, 1)
+emission_enabled = true
+emission = Color(1, 0.4, 0.1, 1)
+emission_energy_multiplier = 4.0
+
+[sub_resource type="StandardMaterial3D" id="GlowMaterial"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.55, 0.2, 0.55)
+emission_enabled = true
+emission = Color(1, 0.5, 0.15, 1)
+emission_energy_multiplier = 3.0
+
+[node name="ImpactFlash" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Core" type="MeshInstance3D" parent="."]
+mesh = SubResource("CoreMesh")
+material_override = SubResource("CoreMaterial")
+cast_shadow = 0
+
+[node name="Glow" type="MeshInstance3D" parent="Core"]
+mesh = SubResource("GlowMesh")
+material_override = SubResource("GlowMaterial")
+cast_shadow = 0
+
+[node name="Light" type="OmniLight3D" parent="."]
+light_color = Color(1, 0.62, 0.28, 1)
+light_energy = 2.4
+omni_range = 1.6
+shadow_enabled = false

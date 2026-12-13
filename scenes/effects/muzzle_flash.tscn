@@ -7,6 +7,7 @@
 texture = ExtResource("1_texture")
 pixel_size = 0.01
 billboard = 1
+cast_shadow = 0
 shaded = false
 hframes = 4
 vframes = 2

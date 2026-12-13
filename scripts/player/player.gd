@@ -146,6 +146,10 @@ enum AnimState { LOCOMOTION, JUMP_START, AIRBORNE, LAND }
 
 var _camera: Camera3D
 var _camera_shape: ShapeCast3D
+var _camera_ray_query: PhysicsRayQueryParameters3D
+var _shot_ray_query: PhysicsRayQueryParameters3D
+var _input_frame_pool: Array[InputFrame] = []
+var _input_frame_index := 0
 
 var _weapon: Node3D
 var _weapon_slot: BoneAttachment3D
@@ -168,10 +172,6 @@ var _burst_timer := 0.0
 var _muzzle_flash: MeshInstance3D
 var _muzzle_timer := 0.0
 var _blaster_b_sound_players: Array[AudioStreamPlayer3D] = []
-var _impact_mesh: SphereMesh
-var _impact_material: StandardMaterial3D
-var _impact_glow_mesh: SphereMesh
-var _impact_glow_material: StandardMaterial3D
 
 var _aim_yaw := 0.0
 var _aim_pitch := deg_to_rad(-15.0)
@@ -199,6 +199,8 @@ var _camera_shake_offset := Vector3.ZERO
 func _ready() -> void:
 	health = MAX_HEALTH
 	_spawn_transform = global_transform
+	for i in MAX_INPUT_HISTORY:
+		_input_frame_pool.append(InputFrame.new())
 	_attach_weapon()
 	_setup_fire_animation()
 	_setup_weapon_sounds()
@@ -542,7 +544,8 @@ func respawn() -> void:
 
 
 func _gather_input() -> InputFrame:
-	var frame := InputFrame.new()
+	var frame := _input_frame_pool[_input_frame_index]
+	_input_frame_index = (_input_frame_index + 1) % MAX_INPUT_HISTORY
 
 	var move := _touch_move
 	if move.length_squared() < 0.0025:
@@ -684,6 +687,9 @@ func _setup_camera() -> void:
 
 	_camera.current = true
 	_camera.position = Vector3(camera_shoulder, camera_height, camera_distance)
+	_camera_ray_query = PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.ZERO, 2)
+	_shot_ray_query = PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.ZERO, 2)
+	_shot_ray_query.exclude = [get_rid()]
 
 	_camera_shape = _camera_pivot.get_node_or_null("CameraShapeCast") as ShapeCast3D
 	if _camera_shape == null:
@@ -723,10 +729,9 @@ func _update_camera_position() -> void:
 	# back in front of the obstacle.
 	var pivot_position := _camera_pivot.global_position
 	var target_position := _camera_pivot.global_transform * desired
-	var query := PhysicsRayQueryParameters3D.create(
-		pivot_position, target_position, 2
-	)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	_camera_ray_query.from = pivot_position
+	_camera_ray_query.to = target_position
+	var hit := get_world_3d().direct_space_state.intersect_ray(_camera_ray_query)
 	if not hit.is_empty():
 		var full_distance := pivot_position.distance_to(target_position)
 		if full_distance > 0.001:
@@ -1063,11 +1068,14 @@ func _setup_muzzle_flash() -> void:
 	var flash_mesh := SphereMesh.new()
 	flash_mesh.radius = 0.05
 	flash_mesh.height = 0.1
+	flash_mesh.radial_segments = 16
+	flash_mesh.rings = 8
 
 	_muzzle_flash = MeshInstance3D.new()
 	_muzzle_flash.name = "MuzzleFlash"
 	_muzzle_flash.mesh = flash_mesh
 	_muzzle_flash.material_override = flash_material
+	_muzzle_flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_muzzle_flash.visible = false
 	add_child(_muzzle_flash)
 
@@ -1077,28 +1085,6 @@ func _setup_muzzle_flash() -> void:
 	flash_light.omni_range = 3.0
 	_muzzle_flash.add_child(flash_light)
 
-	_impact_mesh = SphereMesh.new()
-	_impact_mesh.radius = 0.045
-	_impact_mesh.height = 0.09
-	_impact_material = StandardMaterial3D.new()
-	_impact_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_impact_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_impact_material.albedo_color = Color(1.0, 0.55, 0.2, 1.0)
-	_impact_material.emission_enabled = true
-	_impact_material.emission = Color(1.0, 0.4, 0.1)
-	_impact_material.emission_energy_multiplier = 4.0
-
-	_impact_glow_mesh = SphereMesh.new()
-	_impact_glow_mesh.radius = 0.13
-	_impact_glow_mesh.height = 0.26
-	_impact_glow_material = StandardMaterial3D.new()
-	_impact_glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_impact_glow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_impact_glow_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_impact_glow_material.albedo_color = Color(1.0, 0.55, 0.2, 0.55)
-	_impact_glow_material.emission_enabled = true
-	_impact_glow_material.emission = Color(1.0, 0.5, 0.15)
-	_impact_glow_material.emission_energy_multiplier = 3.0
 
 
 func _cancel_burst() -> void:
@@ -1227,9 +1213,9 @@ func _fire_shot() -> void:
 	elif muzzle_marker != null:
 		shot_origin = muzzle_marker.global_position
 
-	var query := PhysicsRayQueryParameters3D.create(from, to, 2)
-	query.exclude = [get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	_shot_ray_query.from = from
+	_shot_ray_query.to = to
+	var hit := get_world_3d().direct_space_state.intersect_ray(_shot_ray_query)
 	var end_position := to
 	if not hit.is_empty():
 		end_position = hit["position"]
@@ -1277,11 +1263,8 @@ func _find_weapon_flash_marker(weapon: Node3D) -> Node3D:
 
 
 func _spawn_muzzle_flash(muzzle_marker: Node3D) -> void:
-	var scene := get_tree().current_scene
-	if scene == null:
-		return
-	var flash := MuzzleFlashScene.instantiate() as Sprite3D
-	scene.add_child(flash)
+	var flash := EffectPool.acquire("muzzle_flash") as Sprite3D
+	flash.setup()
 
 	var barrel := -global_transform.basis.z
 	if _weapon != null:
@@ -1325,11 +1308,7 @@ func _play_blaster_b_shot(muzzle_marker: Node3D) -> void:
 func _spawn_tracer(from: Vector3, to: Vector3, color: Color) -> void:
 	if from.distance_squared_to(to) < 0.01:
 		return
-	var scene := get_tree().current_scene
-	if scene == null:
-		return
-	var tracer := TracerScene.instantiate()
-	scene.add_child(tracer)
+	var tracer := EffectPool.acquire("tracer")
 	tracer.setup(from, to, TRACER_SPEED, color)
 
 
@@ -1356,58 +1335,19 @@ func _spawn_hit_effects(
 
 
 func _spawn_enemy_impact_sparks(position: Vector3, normal: Vector3) -> void:
-	var scene := get_tree().current_scene
-	if scene == null:
-		return
-	var sparks := ImpactSparksScene.instantiate() as Node3D
-	scene.add_child(sparks)
+	var sparks := EffectPool.acquire("impact_sparks") as Sprite3D
+	sparks.setup()
 	sparks.global_position = position + normal.normalized() * 0.08
 
 
 func _spawn_bullet_hole(position: Vector3, normal: Vector3) -> void:
-	var scene := get_tree().current_scene
-	if scene == null:
-		return
-	var hole := BulletHoleScene.instantiate()
-	scene.add_child(hole)
+	var hole := EffectPool.acquire("bullet_hole")
 	hole.setup(position, normal)
 
 
 func _spawn_impact(position: Vector3) -> void:
-	var scene := get_tree().current_scene
-	if scene == null or _impact_mesh == null:
-		return
-
-	var core_material := _impact_material.duplicate() as StandardMaterial3D
-	var spark := MeshInstance3D.new()
-	spark.mesh = _impact_mesh
-	spark.material_override = core_material
-	scene.add_child(spark)
-	spark.global_position = position
-
-	var glow_material := _impact_glow_material.duplicate() as StandardMaterial3D
-	var glow := MeshInstance3D.new()
-	glow.mesh = _impact_glow_mesh
-	glow.material_override = glow_material
-	glow.scale = Vector3.ONE * randf_range(0.85, 1.15)
-	spark.add_child(glow)
-
-	var flash_light := OmniLight3D.new()
-	flash_light.light_color = Color(1.0, 0.62, 0.28)
-	flash_light.light_energy = 2.4
-	flash_light.omni_range = 1.6
-	flash_light.shadow_enabled = false
-	spark.add_child(flash_light)
-
-	# Brief flash: the glow, light and core fade out together.
-	var flash_time := 0.19
-	var tween := spark.create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(core_material, "albedo_color:a", 0.0, flash_time)
-	tween.tween_property(glow_material, "albedo_color:a", 0.0, flash_time)
-	tween.tween_property(glow, "scale", glow.scale * 0.45, flash_time)
-	tween.tween_property(flash_light, "light_energy", 0.0, flash_time)
-	get_tree().create_timer(flash_time + 0.02).timeout.connect(spark.queue_free)
+	var flash := EffectPool.acquire("impact_flash")
+	flash.setup(position)
 
 
 func _update_muzzle_flash(delta: float) -> void:

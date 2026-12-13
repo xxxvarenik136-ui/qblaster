@@ -1,6 +1,10 @@
 extends MeshInstance3D
 ## Bullet hole decal: a small quad aligned to the hit normal that fades out and
-## frees itself 4 seconds after impact.
+## returns to the effect pool 4 seconds after impact.
+
+signal finished
+
+var _tween: Tween
 
 const LIFETIME := 4.0
 const FADE_TIME := 0.5
@@ -13,10 +17,12 @@ static var _material_template: StandardMaterial3D
 func setup(hit_position: Vector3, hit_normal: Vector3) -> void:
 	_ensure_resources()
 	mesh = _quad_mesh
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	# Each hole fades independently, so it gets its own material instance.
-	var material := _material_template.duplicate() as StandardMaterial3D
-	material_override = material
+	# Share the material and fade only this instance's transparency, so reused
+	# holes do not allocate a new material per shot.
+	material_override = _material_template
+	transparency = 0.0
 
 	var normal := hit_normal.normalized()
 	var up_hint := Vector3.UP
@@ -31,10 +37,12 @@ func setup(hit_position: Vector3, hit_normal: Vector3) -> void:
 	rotate_object_local(Vector3(0.0, 0.0, 1.0), randf_range(0.0, TAU))
 	scale = Vector3.ONE * randf_range(0.85, 1.15)
 
-	var tween := create_tween()
-	tween.tween_interval(maxf(LIFETIME - FADE_TIME, 0.0))
-	tween.tween_property(material, "albedo_color:a", 0.0, FADE_TIME)
-	tween.tween_callback(queue_free)
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+	_tween = create_tween()
+	_tween.tween_interval(maxf(LIFETIME - FADE_TIME, 0.0))
+	_tween.tween_property(self, "transparency", 1.0, FADE_TIME)
+	_tween.tween_callback(finished.emit)
 
 
 static func _ensure_resources() -> void:
@@ -88,3 +96,8 @@ static func _build_hole_texture() -> ImageTexture:
 
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
+
+
+func stop() -> void:
+	if _tween != null and _tween.is_valid():
+		_tween.kill()

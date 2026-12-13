@@ -6,6 +6,7 @@
 [node name="RobotBlow" type="Sprite3D"]
 texture = ExtResource("1_texture")
 pixel_size = 0.02
+cast_shadow = 0
 billboard = 1
 shaded = false
 hframes = 9

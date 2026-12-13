@@ -18,6 +18,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 GameSettings="*res://scripts/game_settings.gd"
+EffectPool="*res://scripts/effects/effect_pool.gd"
 
 [display]
 

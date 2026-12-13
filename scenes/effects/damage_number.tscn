@@ -1,0 +1,16 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/effects/damage_number.gd" id="1_script"]
+
+[node name="DamageNumber" type="Label3D"]
+pixel_size = 0.006
+font_size = 96
+modulate = Color(1, 0.92, 0.5, 1)
+outline_modulate = Color(0.015, 0.01, 0.005, 0.95)
+outline_size = 20
+shaded = false
+double_sided = true
+billboard = 1
+no_depth_test = true
+cast_shadow = 0
+script = ExtResource("1_script")

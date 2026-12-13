@@ -115,39 +115,5 @@ func _update_label() -> void:
 
 
 func _spawn_damage_text(amount: int, hit_position: Vector3) -> void:
-	var scene := get_tree().current_scene
-	if scene == null:
-		return
-
-	var label := Label3D.new()
-	label.text = str(amount)
-	label.font = UI_FONT
-	label.font_size = 96
-	label.pixel_size = 0.006
-	label.outline_size = 20
-	label.outline_modulate = Color(0.015, 0.01, 0.005, 0.95)
-	label.modulate = Color(1.0, 0.92, 0.5, 1.0)
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.shaded = false
-	label.double_sided = true
-	scene.add_child(label)
-
-	var start := hit_position + Vector3(0.0, 0.25, 0.0) + Vector3(
-		randf_range(-0.2, 0.2), 0.0, randf_range(-0.2, 0.2)
-	)
-	label.global_position = start
-	label.scale = Vector3.ONE * 0.6
-
-	var drift := Vector3(
-		randf_range(-0.25, 0.25), randf_range(0.7, 1.0), randf_range(-0.25, 0.25)
-	)
-	var tween := label.create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(label, "global_position", start + drift, 0.9).set_trans(
-		Tween.TRANS_QUAD
-	).set_ease(Tween.EASE_OUT)
-	tween.tween_property(label, "scale", Vector3.ONE, 0.12)
-	tween.tween_property(label, "modulate:a", 0.0, 0.9)
-	tween.tween_property(label, "outline_modulate:a", 0.0, 0.9)
-	get_tree().create_timer(0.95).timeout.connect(label.queue_free)
+	var label := EffectPool.acquire("damage_number") as Label3D
+	label.setup(amount, hit_position)

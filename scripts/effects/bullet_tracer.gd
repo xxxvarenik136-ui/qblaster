@@ -3,7 +3,9 @@ extends Node3D
 ##
 ## The node is oriented so local -Z points along the shot. Meshes stretch
 ## backwards along +Z from the bright tip, so the streak sweeps from the
-## weapon grip to the hit point and frees itself on arrival.
+## weapon grip to the hit point and is returned to the effect pool on arrival.
+
+signal finished
 
 ## The trail grows up to this length as the bullet travels. At spawn it is
 ## collapsed at the gun's grip, so it can never stretch backwards through the
@@ -27,11 +29,12 @@ func setup(
 	speed_override := -1.0,
 	tint := Color(0.0, 0.0, 0.0, 0.0)
 ) -> void:
+	stop()
 	global_position = start
 	var offset := end - start
 	var distance := offset.length()
 	if distance < 0.05:
-		queue_free()
+		finished.emit()
 		return
 	if speed_override > 0.0:
 		speed = speed_override
@@ -52,6 +55,7 @@ func setup(
 	var up := back.cross(right).normalized()
 	global_transform.basis = Basis(right, up, back)
 	_started = true
+	set_process(true)
 
 
 func _apply_tint(color: Color) -> void:
@@ -101,7 +105,7 @@ func _process(delta: float) -> void:
 		_traveled += _remaining
 		_update_trail()
 		_started = false
-		queue_free()
+		finished.emit()
 		return
 	global_position += _direction * step
 	_remaining -= step
@@ -112,3 +116,8 @@ func _process(delta: float) -> void:
 func _update_trail() -> void:
 	if _trail != null:
 		_trail.scale.z = clampf(_traveled / TRAIL_GROW_LENGTH, 0.001, 1.0)
+
+
+func stop() -> void:
+	_started = false
+	set_process(false)

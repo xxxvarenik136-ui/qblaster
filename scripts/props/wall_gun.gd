@@ -72,8 +72,8 @@ func _fire_forward() -> void:
 	scene.add_child(tracer)
 	tracer.setup(from, end_position, TRACER_SPEED, TRACER_COLOR)
 
-	var flash := MuzzleFlashScene.instantiate() as Sprite3D
-	scene.add_child(flash)
+	var flash := EffectPool.acquire("muzzle_flash") as Sprite3D
+	flash.setup()
 	flash.global_position = from + direction * 0.05
 
 	if hits_player:

@@ -80,6 +80,7 @@ func _add_environment(root: Node3D) -> void:
 	sun.rotation_degrees = Vector3(-48.0, -35.0, 0.0)
 	sun.light_color = Color(1.0, 0.95, 0.82, 1.0)
 	sun.light_energy = 1.35
+	sun.directional_shadow_mode = 1
 	sun.shadow_enabled = true
 	root.add_child(sun)
 	sun.owner = root
