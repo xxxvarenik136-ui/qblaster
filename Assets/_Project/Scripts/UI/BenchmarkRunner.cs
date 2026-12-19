@@ -89,7 +89,7 @@ namespace QBLASTER.UI
         public const float CameraFov = 78f;
         public const float CameraNear = 0.05f;
         public const float CameraFar = 80f;
-        public const string ArenaScene = "Main";
+        public const string ArenaScene = MapCatalog.MediumSceneName;
 
         public static readonly Vector3 CameraLookTarget = new Vector3(0f, 1.1f, 1f);
         public static readonly Vector3 ExtraMannequinCenter = new Vector3(0f, 0f, 1f);
@@ -315,7 +315,7 @@ namespace QBLASTER.UI
             camera.fieldOfView = CameraFov;
             camera.nearClipPlane = CameraNear;
             camera.farClipPlane = CameraFar;
-            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.clearFlags = CameraClearFlags.Skybox;
             camera.backgroundColor = new Color(0.025f, 0.035f, 0.055f, 1f);
             camera.allowHDR = false;
             camera.allowMSAA = true;

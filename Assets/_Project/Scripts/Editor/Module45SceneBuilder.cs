@@ -202,12 +202,7 @@ namespace QBLASTER.EditorTools
 
         private static void ConfigureEnvironment()
         {
-            RenderSettings.skybox = null;
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            Color ambient = new Color(0.55f, 0.66f, 0.82f) * 0.9f;
-            ambient.a = 1f;
-            RenderSettings.ambientLight = ambient;
-            RenderSettings.fog = false;
+            SceneSkyboxUtility.ApplyToCurrentScene(SceneSkyboxUtility.SkyboxIndexForScene("Module45Debug"));
         }
 
         private static void CreateWorldBox(string name, Transform parent, Vector3 position, Vector3 size, Material material)

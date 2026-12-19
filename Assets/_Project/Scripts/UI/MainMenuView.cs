@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using QBLASTER.Core;
+using QBLASTER.Level;
 using QBLASTER.Player;
 using QBLASTER.Settings;
 using QBLASTER.Weapons;
@@ -23,7 +24,7 @@ namespace QBLASTER.UI
         public const string FriendsMessage = "Список друзей появится в следующем обновлении.";
         public const string BenchmarkWarmupText = "ПРОГРЕВ СЦЕНЫ...";
         public const string BenchmarkFailedText = "БЕНЧМАРК НЕ ЗАПУСТИЛСЯ";
-        public const string GameSceneName = "Main";
+        public const string MapSelectTitle = "ВЫБОР КАРТЫ";
         public const string ArsenalSceneName = "Arsenal";
         public const string MainMenuSceneName = "MainMenu";
 
@@ -39,10 +40,15 @@ namespace QBLASTER.UI
 
         [SerializeField] private GameObject mainUi;
         [SerializeField] private SettingsPanelView settingsPanel;
+        [SerializeField] private GameObject mapSelectDialog;
         [SerializeField] private GameObject friendsDialog;
         [SerializeField] private GameObject benchmarkOverlay;
         [SerializeField] private GameObject benchmarkResults;
         [SerializeField] private Button playButton;
+        [SerializeField] private Button mapSmallButton;
+        [SerializeField] private Button mapMediumButton;
+        [SerializeField] private Button mapBigButton;
+        [SerializeField] private Button mapSelectBackButton;
         [SerializeField] private Button arsenalButton;
         [SerializeField] private Button settingsButton;
         [SerializeField] private Button friendsButton;
@@ -74,10 +80,15 @@ namespace QBLASTER.UI
         public bool IsBenchmarkRunning => _benchmarkRunning;
         public GameObject MainUI => mainUi;
         public SettingsPanelView Settings => settingsPanel;
+        public GameObject MapSelectDialog => mapSelectDialog;
         public GameObject FriendsDialog => friendsDialog;
         public GameObject BenchmarkOverlay => benchmarkOverlay;
         public GameObject BenchmarkResults => benchmarkResults;
         public Button PlayButton => playButton;
+        public Button MapSmallButton => mapSmallButton;
+        public Button MapMediumButton => mapMediumButton;
+        public Button MapBigButton => mapBigButton;
+        public Button MapSelectBackButton => mapSelectBackButton;
         public Button ArsenalButton => arsenalButton;
         public Button SettingsButton => settingsButton;
         public Button FriendsButton => friendsButton;
@@ -118,7 +129,7 @@ namespace QBLASTER.UI
             Camera camera,
             AudioListener listener,
             GameObject mannequinPrefab,
-            string gameScene = GameSceneName,
+            string gameScene = null,
             string arsenalScene = ArsenalSceneName)
         {
             hero = heroPlayer;
@@ -163,10 +174,16 @@ namespace QBLASTER.UI
             hero ??= FindAnyObjectByType<PlayerController>();
             mainUi ??= FindGameObject(transform, "MainMenuUI");
             settingsPanel ??= MenuUiRuntime.FindFirst<SettingsPanelView>(transform);
+            mapSelectDialog ??= FindGameObject(transform, "MapSelectDialog");
             friendsDialog ??= FindGameObject(transform, "FriendsDialog");
             benchmarkOverlay ??= FindGameObject(transform, "BenchmarkOverlay");
             benchmarkResults ??= FindGameObject(transform, "BenchmarkResults");
             playButton ??= MenuUiRuntime.FindButton(transform, "PlayButton");
+            Transform mapRoot = mapSelectDialog != null ? mapSelectDialog.transform : transform;
+            mapSmallButton ??= MenuUiRuntime.FindButton(mapRoot, "MapSmallButton");
+            mapMediumButton ??= MenuUiRuntime.FindButton(mapRoot, "MapMediumButton");
+            mapBigButton ??= MenuUiRuntime.FindButton(mapRoot, "MapBigButton");
+            mapSelectBackButton ??= MenuUiRuntime.FindButton(mapRoot, "MapSelectBackButton");
             arsenalButton ??= MenuUiRuntime.FindButton(transform, "ArsenalButton");
             settingsButton ??= MenuUiRuntime.FindButton(transform, "SettingsButton");
             friendsButton ??= MenuUiRuntime.FindButton(transform, "FriendsButton");
@@ -204,6 +221,10 @@ namespace QBLASTER.UI
             }
 
             playButton?.onClick.AddListener(PlayGame);
+            mapSmallButton?.onClick.AddListener(SelectSmallMap);
+            mapMediumButton?.onClick.AddListener(SelectMediumMap);
+            mapBigButton?.onClick.AddListener(SelectBigMap);
+            mapSelectBackButton?.onClick.AddListener(CloseMapSelect);
             arsenalButton?.onClick.AddListener(OpenArsenal);
             settingsButton?.onClick.AddListener(OpenSettings);
             friendsButton?.onClick.AddListener(OpenFriends);
@@ -215,6 +236,8 @@ namespace QBLASTER.UI
             {
                 mainUi.SetActive(true);
             }
+
+            mapSelectDialog?.SetActive(false);
 
             if (friendsDialog != null)
             {
@@ -370,15 +393,65 @@ namespace QBLASTER.UI
                 return;
             }
 
+            if (mapSelectDialog != null && mapSelectDialog.activeSelf)
+            {
+                CloseMapSelect();
+                return;
+            }
+
             if (friendsDialog != null && friendsDialog.activeSelf)
             {
                 friendsDialog.SetActive(false);
             }
         }
 
+        /// <summary>PLAY opens the map picker; choosing a map starts that arena scene.</summary>
         public void PlayGame()
         {
-            RequestScene(GameSceneName);
+            OpenMapSelect();
+        }
+
+        public void OpenMapSelect()
+        {
+            if (_transitioning || _benchmarkRunning)
+            {
+                return;
+            }
+
+            settingsPanel?.HideImmediate();
+            friendsDialog?.SetActive(false);
+            mapSelectDialog?.SetActive(true);
+        }
+
+        public void CloseMapSelect()
+        {
+            mapSelectDialog?.SetActive(false);
+        }
+
+        public void SelectSmallMap()
+        {
+            SelectMap(MapCatalog.SmallSceneName);
+        }
+
+        public void SelectMediumMap()
+        {
+            SelectMap(MapCatalog.MediumSceneName);
+        }
+
+        public void SelectBigMap()
+        {
+            SelectMap(MapCatalog.BigSceneName);
+        }
+
+        public void SelectMap(string sceneName)
+        {
+            if (_transitioning || _benchmarkRunning || string.IsNullOrEmpty(sceneName))
+            {
+                return;
+            }
+
+            mapSelectDialog?.SetActive(false);
+            RequestScene(sceneName);
         }
 
         public void OpenArsenal()
@@ -463,6 +536,7 @@ namespace QBLASTER.UI
             _lastStats = default;
             benchmarkResults?.SetActive(false);
             mainUi?.SetActive(false);
+            mapSelectDialog?.SetActive(false);
             friendsDialog?.SetActive(false);
             settingsPanel?.HideImmediate();
             benchmarkOverlay?.SetActive(true);

@@ -169,6 +169,7 @@ namespace QBLASTER.Player
         private void Awake()
         {
             ResolveReferences();
+            IgnoreOwnHitboxCollisions();
             if (lifecycle != null)
             {
                 lifecycle.HealthChanged += HandleHealthChanged;
@@ -224,6 +225,23 @@ namespace QBLASTER.Player
             if (weaponSocket == null && modelRoot != null)
             {
                 weaponSocket = FindDeepChild(modelRoot, "WeaponSocket");
+            }
+        }
+
+        private void IgnoreOwnHitboxCollisions()
+        {
+            if (characterController == null)
+            {
+                return;
+            }
+
+            foreach (Hitbox hitbox in GetComponentsInChildren<Hitbox>(true))
+            {
+                Collider hitCollider = hitbox != null ? hitbox.OwnCollider : null;
+                if (hitCollider != null)
+                {
+                    Physics.IgnoreCollision(characterController, hitCollider);
+                }
             }
         }
 

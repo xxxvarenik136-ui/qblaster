@@ -219,11 +219,32 @@ namespace QBLASTER.Tests
                 GameObject prefab = LoadPrefab("Props/" + name);
                 Assert.AreEqual(GameLayers.World, prefab.layer);
                 Assert.AreEqual(name, prefab.name, "Prefab asset root is named after its file.");
-                var capsule = prefab.GetComponent<CapsuleCollider>();
-                Assert.IsNotNull(capsule, name + " needs a CapsuleCollider");
-                Assert.AreEqual(0.45f, capsule.radius, 1e-4f);
-                Assert.AreEqual(2.15f, capsule.height, 1e-4f);
-                Assert.AreEqual(new Vector3(0f, 1.155f, 0f), capsule.center);
+                Assert.IsNull(prefab.GetComponent<CapsuleCollider>(), name + " root capsule is replaced by per-limb hitboxes");
+                Hitbox[] hitboxes = prefab.GetComponentsInChildren<Hitbox>(true);
+                Assert.AreEqual(12, hitboxes.Length, name + " needs torso + head + 4 arm + 6 leg hitboxes");
+                Assert.AreEqual(1, hitboxes.Count(h => h.Zone == HitboxZone.Torso), "one torso hitbox");
+                Hitbox headHitbox = hitboxes.Single(h => h.Zone == HitboxZone.Head);
+                Assert.AreEqual("Hitbox_Head", headHitbox.name);
+                Assert.AreEqual(1.25f, headHitbox.DamageMultiplier, 1e-4f, "head hitbox multiplies damage by 1.25");
+                Assert.AreEqual("head", headHitbox.transform.parent.name);
+                Assert.AreEqual(4, hitboxes.Count(h => h.Zone == HitboxZone.Arm), "upper + lower arm hitbox for each arm");
+                Assert.AreEqual(6, hitboxes.Count(h => h.Zone == HitboxZone.Leg), "thigh + shin + foot hitbox for each leg");
+                CollectionAssert.AreEquivalent(
+                    new[] { "Hitbox_ArmL_Upper", "Hitbox_ArmL_Lower", "Hitbox_ArmR_Upper", "Hitbox_ArmR_Lower" },
+                    hitboxes.Where(h => h.Zone == HitboxZone.Arm).Select(h => h.name).ToArray());
+                CollectionAssert.AreEquivalent(
+                    new[] { "Hitbox_LegL_Upper", "Hitbox_LegL_Lower", "Hitbox_FootL", "Hitbox_LegR_Upper", "Hitbox_LegR_Lower", "Hitbox_FootR" },
+                    hitboxes.Where(h => h.Zone == HitboxZone.Leg).Select(h => h.name).ToArray());
+                foreach (Hitbox hitbox in hitboxes)
+                {
+                    Assert.AreEqual(GameLayers.World, hitbox.gameObject.layer, hitbox.name + " layer");
+                    Assert.IsNotNull(hitbox.OwnCollider);
+                    Assert.IsInstanceOf<CapsuleCollider>(hitbox.OwnCollider);
+                    Assert.IsFalse(hitbox.OwnCollider.isTrigger, hitbox.name + " must be a solid hit collider");
+                    Assert.IsTrue(hitbox.OwnCollider.enabled);
+                    Assert.IsNotNull(hitbox.transform.parent, hitbox.name + " must follow a bone");
+                    Assert.AreEqual(1f, hitbox.Zone == HitboxZone.Head ? 1f : hitbox.DamageMultiplier, 1e-4f, hitbox.name + " non-head multiplier");
+                }
                 Assert.IsNull(prefab.GetComponent<Rigidbody>(), "Mannequin is a static dummy, no rigidbody.");
 
                 Transform baseMesh = prefab.transform.Find("Base");
@@ -250,6 +271,30 @@ namespace QBLASTER.Tests
                     Assert.AreEqual(uvMax, arm.sharedMesh.uv.Max(uv => uv.x), 0.03f, name + " must use its own team UV variant");
                     Assert.AreEqual("Mat_" + name, arm.sharedMaterial.name);
                 }
+            }
+        }
+
+        [Test]
+        public void PlayerPrefab_HasPerLimbHitboxesOnPlayerLayer()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Characters/Player.prefab");
+            Assert.IsNotNull(prefab);
+            Assert.IsNotNull(prefab.GetComponent<CharacterController>(), "movement CharacterController stays on the root");
+            Hitbox[] hitboxes = prefab.GetComponentsInChildren<Hitbox>(true);
+            Assert.AreEqual(12, hitboxes.Length, "torso + head + 4 arm + 6 leg hitboxes");
+            Hitbox head = hitboxes.Single(h => h.Zone == HitboxZone.Head);
+            Assert.AreEqual(1.25f, head.DamageMultiplier, 1e-4f, "player head collider uses the 1.25x multiplier");
+            Assert.AreEqual("head", head.transform.parent.name);
+            Assert.AreEqual(4, hitboxes.Count(h => h.Zone == HitboxZone.Arm));
+            Assert.AreEqual(6, hitboxes.Count(h => h.Zone == HitboxZone.Leg));
+            Assert.AreEqual(1, hitboxes.Count(h => h.Zone == HitboxZone.Torso));
+            foreach (Hitbox hitbox in hitboxes)
+            {
+                Assert.AreEqual(GameLayers.Player, hitbox.gameObject.layer, hitbox.name + " must stay on the Player layer");
+                Assert.IsNotNull(hitbox.OwnCollider);
+                Assert.IsInstanceOf<CapsuleCollider>(hitbox.OwnCollider);
+                Assert.IsFalse(hitbox.OwnCollider.isTrigger);
+                Assert.IsTrue(hitbox.OwnCollider.enabled);
             }
         }
 

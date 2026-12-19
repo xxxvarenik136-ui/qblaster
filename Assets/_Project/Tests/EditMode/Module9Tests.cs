@@ -28,7 +28,7 @@ namespace QBLASTER.Tests
     /// </summary>
     public sealed class Module9Tests
     {
-        private const string MainScenePath = "Assets/_Project/Scenes/Main.unity";
+        private const string LegacyMainScenePath = "Assets/_Project/Scenes/Main.unity";
         private const string ArsenalScenePath = "Assets/_Project/Scenes/Arsenal.unity";
         private const string MainMenuScenePath = "Assets/_Project/Scenes/MainMenu.unity";
         private const string ArsenalHudPrefabPath = "Assets/_Project/Prefabs/UI/ArsenalHud.prefab";
@@ -92,16 +92,19 @@ namespace QBLASTER.Tests
         [Test]
         public void FinalScenes_BootTargetAndLegacyDecision()
         {
-            Assert.IsTrue(System.IO.File.Exists(MainScenePath));
+            Assert.IsFalse(System.IO.File.Exists(LegacyMainScenePath), "legacy Main map must be removed");
+            Assert.IsTrue(System.IO.File.Exists(MapCatalog.SmallScenePath));
+            Assert.IsTrue(System.IO.File.Exists(MapCatalog.MediumScenePath));
+            Assert.IsTrue(System.IO.File.Exists(MapCatalog.BigScenePath));
             Assert.IsTrue(System.IO.File.Exists(ArsenalScenePath));
             Assert.IsTrue(System.IO.File.Exists(MainMenuScenePath));
 
             EditorBuildSettingsScene[] scenes = EditorBuildSettings.scenes;
-            Assert.AreEqual(4, scenes.Length, "Final build list contains only the four game scenes");
+            Assert.AreEqual(6, scenes.Length, "Final build list contains Boot, MainMenu, 3 maps and Arsenal");
             CollectionAssert.AreEqual(
-                new[] { BootScenePath, MainMenuScenePath, MainScenePath, ArsenalScenePath },
+                new[] { BootScenePath, MainMenuScenePath, MapCatalog.SmallScenePath, MapCatalog.MediumScenePath, MapCatalog.BigScenePath, ArsenalScenePath },
                 scenes.Select(s => s.path).ToArray());
-            Assert.IsTrue(scenes.All(s => s.enabled), "all four final scenes are enabled");
+            Assert.IsTrue(scenes.All(s => s.enabled), "all six final scenes are enabled");
 
             // Legacy dev scenes remain on disk for dev checks/tests but are excluded from the player build.
             foreach (string devScene in new[]
@@ -136,124 +139,148 @@ namespace QBLASTER.Tests
             Assert.AreEqual(1 << GameLayers.World, GameLayers.CameraBlockMask);
         }
 
-        // ------------------------------------------------------------ Main
+        // ------------------------------------------------------------ prototype maps
 
         [Test]
-        public void MainScene_HasArenaPlayerFlowHudWallGunAndDeathCamera()
+        public void PrototypeMaps_HaveProBuilderGeometryNoRoofsAndGameplayRig()
         {
-            bool opened = false;
-            Scene scene = OpenSceneAdditive(MainScenePath, out opened);
-            try
+            var maps = new[]
             {
-                Transform root = FindRoot(scene, "Main");
-                Assert.IsNotNull(root);
+                (info: MapCatalog.Small, path: MapCatalog.SmallScenePath, spawn: new Vector3(0f, 0f, -3.5f)),
+                (info: MapCatalog.Medium, path: MapCatalog.MediumScenePath, spawn: new Vector3(0f, 0f, -7f)),
+                (info: MapCatalog.Big, path: MapCatalog.BigScenePath, spawn: new Vector3(0f, 0f, -10.5f)),
+            };
 
-                Transform arena = root.Find("Arena");
-                Assert.IsNotNull(arena, "Arena (Env_Arena) missing");
-                Assert.IsNotNull(arena.Find("Spawn"));
-                Assert.AreEqual(new Vector3(0f, 0f, -4.5f), arena.Find("Spawn").position);
-                Assert.IsNotNull(arena.Find("WeaponPickupA"));
-                Assert.IsNotNull(arena.Find("WeaponPickupC"));
-                Transform cameraCeiling = arena.Find("CameraCeiling");
-                Assert.IsNotNull(cameraCeiling, "CameraCeiling missing in Main/Arena");
-                Assert.AreEqual(GameLayers.CameraBlocker, cameraCeiling.gameObject.layer);
-                BoxCollider ceilingBox = cameraCeiling.GetComponent<BoxCollider>();
-                Assert.IsNotNull(ceilingBox);
-                Assert.AreEqual(new Vector3(60f, 0.2f, 60f), ceilingBox.size);
-                Assert.AreEqual(3.9f, ceilingBox.center.y, 1e-4f);
-
-                // Player.
-                Transform playerTransform = root.Find("Player");
-                Assert.IsNotNull(playerTransform);
-                Assert.AreEqual(new Vector3(0f, 0f, -4.5f), playerTransform.position);
-                PlayerController player = playerTransform.GetComponent<PlayerController>();
-                Assert.IsNotNull(player);
-                Assert.IsNotNull(player.CameraRig);
-                Assert.IsTrue(player.CharacterController.enabled, "saved player collider is on; flow disables it at Start");
-                Assert.IsTrue(player.VisualRoot.gameObject.activeSelf, "saved player is visible; flow hides it at Start");
-
-                // Death camera + PlayerCamera wiring.
-                Transform deathCameraTransform = root.Find("DeathCamera");
-                Assert.IsNotNull(deathCameraTransform);
-                Camera deathCamera = deathCameraTransform.GetComponent<Camera>();
-                Assert.IsNotNull(deathCamera);
-                Assert.AreEqual(new Vector3(-8.8f, 6.2f, -8.8f), deathCameraTransform.position);
-                Assert.AreEqual(68f, deathCamera.fieldOfView, 1e-4f);
-                Assert.AreEqual(0.05f, deathCamera.nearClipPlane, 1e-4f);
-                Assert.AreEqual(80f, deathCamera.farClipPlane, 1e-4f);
-                Assert.IsFalse(deathCamera.enabled);
-                Assert.AreEqual("Untagged", deathCameraTransform.tag);
-                AudioListener deathListener = deathCameraTransform.GetComponent<AudioListener>();
-                Assert.IsNotNull(deathListener);
-                Assert.IsFalse(deathListener.enabled);
-                Assert.IsNotNull(deathCameraTransform.GetComponent<CameraQualityApplier>());
-                Vector3 targetDir = (new Vector3(0f, 0.3f, 0.5f) - deathCameraTransform.position).normalized;
-                Assert.Greater(Vector3.Dot(deathCameraTransform.forward, targetDir), 0.999f);
-                Assert.AreSame(deathCamera, player.CameraRig.DeathCamera);
-                Assert.AreSame(deathListener, player.CameraRig.DeathListener);
-
-                // Mannequin manager.
-                Transform managerTransform = root.Find("MannequinManager");
-                Assert.IsNotNull(managerTransform);
-                MannequinManager manager = managerTransform.GetComponent<MannequinManager>();
-                Assert.IsNotNull(manager);
-                Assert.AreEqual("Mannequin_Blue", manager.TeamBluePrefab.name);
-                Assert.AreEqual("Mannequin_Red", manager.TeamRedPrefab.name);
-
-                // Wall gun: (-9.55, 1.35, 3) firing into the room (+X).
-                Transform wallGunTransform = root.Find("WallGun");
-                Assert.IsNotNull(wallGunTransform);
-                Assert.AreEqual(new Vector3(-9.55f, 1.35f, 3f), wallGunTransform.position);
-                Assert.Greater(Vector3.Dot(wallGunTransform.forward, Vector3.right), 0.999f);
-                WallGun wallGun = wallGunTransform.GetComponent<WallGun>();
-                Assert.IsNotNull(wallGun);
-
-                // HUD prefab.
-                Transform hudTransform = root.Find("HudRoot");
-                Assert.IsNotNull(hudTransform);
-                HudController hud = hudTransform.GetComponent<HudController>();
-                Assert.IsNotNull(hud);
-                Assert.AreSame(player, hud.Player);
-                Assert.IsTrue(hud.HudCanvas.enabled);
-                Assert.IsFalse(hud.DeathOverlayCanvas.enabled);
-                Assert.IsNotNull(hud.TeamSelect);
-                Assert.IsTrue(hud.TeamSelect.gameObject.activeSelf, "TeamSelect is visible at Main start");
-                Assert.IsNotNull(hud.MobileControls);
-                Assert.IsNotNull(hud.Hotbar);
-                Assert.IsNotNull(hud.HealthBar);
-                Assert.IsNotNull(hud.Vignette);
-                Assert.IsNotNull(hud.DeathTimer);
-                Assert.AreEqual(2, new SerializedObject(hud.MobileControls).FindProperty("uiBlockers").arraySize, "hotbar + team select blockers");
-                Assert.IsNotNull(hud.DeathTimer.TitleLabel);
-                Assert.IsNotNull(hud.DeathTimer.NumberLabel);
-
-                // Flow wiring.
-                Transform flowTransform = root.Find("MainSceneFlow");
-                Assert.IsNotNull(flowTransform);
-                MainSceneFlow flow = flowTransform.GetComponent<MainSceneFlow>();
-                Assert.IsNotNull(flow);
-                var flowSerialized = new SerializedObject(flow);
-                AssertRef(player, flowSerialized, "player");
-                AssertRef(arena.Find("Spawn"), flowSerialized, "spawnPoint");
-                AssertRef(manager, flowSerialized, "mannequins");
-                AssertRef(wallGun, flowSerialized, "wallGun");
-                AssertRef(hud, flowSerialized, "hud");
-                AssertRef(hud.TeamSelect, flowSerialized, "teamSelect");
-                AssertRef(hud.HealthBar, flowSerialized, "healthBar");
-                AssertRef(hud.MobileControls, flowSerialized, "mobileControls");
-                AssertRef(hud.Hotbar, flowSerialized, "hotbar");
-                AssertRef(player.InputSource, flowSerialized, "playerInput");
-                AssertRef(deathCamera, flowSerialized, "deathCamera");
-
-                // Exactly one active AudioListener in Main.
-                AudioListener[] listeners = root.GetComponentsInChildren<AudioListener>(true);
-                Assert.AreEqual(2, listeners.Length, "gameplay listener + disabled death listener");
-                Assert.AreEqual(1, listeners.Count(l => l.enabled));
-            }
-            finally
+            foreach (var entry in maps)
             {
-                CloseIfOpened(scene, opened);
+                bool opened = false;
+                Scene scene = OpenSceneAdditive(entry.path, out opened);
+                try
+                {
+                    Transform root = FindRoot(scene, entry.info.SceneName);
+                    Assert.IsNotNull(root, entry.info.SceneName + " root missing");
+
+                    Transform geometry = root.Find("Geometry");
+                    Assert.IsNotNull(geometry, entry.info.SceneName + " Geometry missing");
+                    Assert.IsNull(root.Find("Ceiling"), entry.info.SceneName + " must not have a roof");
+                    Assert.IsNull(root.Find("CameraCeiling"), entry.info.SceneName + " must not have a ceiling");
+                    foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+                    {
+                        string lower = child.name.ToLowerInvariant();
+                        Assert.IsFalse(lower.Contains("ceiling") || lower.Contains("roof"), entry.info.SceneName + " contains roof object " + child.name);
+                    }
+
+                    Transform floor = geometry.Find("Floor");
+                    Assert.IsNotNull(floor, entry.info.SceneName + " floor missing");
+                    Assert.AreEqual("ProBuilderDefault", floor.GetComponent<Renderer>().sharedMaterial.name, "floor must use ProBuilder material");
+                    Assert.IsNotNull(floor.GetComponent<Collider>());
+                    Assert.AreEqual(GameLayers.World, floor.gameObject.layer);
+
+                    for (int i = 0; i < 8; i++)
+                    {
+                        Transform wall = geometry.Find("OuterWall_" + i);
+                        Assert.IsNotNull(wall, entry.info.SceneName + " missing wall " + i);
+                        Assert.AreEqual("ProBuilderDefault", wall.GetComponent<Renderer>().sharedMaterial.name, "wall must use ProBuilder material");
+                        Assert.IsNotNull(wall.GetComponent<Collider>());
+                        Assert.AreEqual(GameLayers.World, wall.gameObject.layer);
+                    }
+
+                    Assert.IsNotNull(geometry.Find("BlueBase_Pad"), "blue spawn pad missing");
+                    Assert.IsNotNull(geometry.Find("RedBase_Pad"), "red spawn pad missing");
+                    Assert.Greater(geometry.childCount, entry.info.SceneName == MapCatalog.SmallSceneName ? 20 : 30, "prototype geometry count");
+
+                    Transform spawn = root.Find("Spawn");
+                    Assert.IsNotNull(spawn);
+                    Assert.AreEqual(entry.spawn.x, spawn.position.x, 1e-3f);
+                    Assert.AreEqual(entry.spawn.y, spawn.position.y, 1e-3f);
+                    Assert.AreEqual(entry.spawn.z, spawn.position.z, 1e-3f);
+
+                    Transform playerTransform = root.Find("Player");
+                    Assert.IsNotNull(playerTransform);
+                    Assert.AreEqual(entry.spawn.x, playerTransform.position.x, 1e-3f);
+                    Assert.AreEqual(entry.spawn.z, playerTransform.position.z, 1e-3f);
+                    PlayerController player = playerTransform.GetComponent<PlayerController>();
+                    Assert.IsNotNull(player);
+                    Assert.IsNotNull(player.CameraRig);
+
+                    Transform managerTransform = root.Find("MannequinManager");
+                    Assert.IsNotNull(managerTransform);
+                    Assert.IsNotNull(managerTransform.GetComponent<MannequinManager>());
+                    Transform wallGunTransform = root.Find("WallGun");
+                    Assert.IsNotNull(wallGunTransform);
+                    WallGun wallGun = wallGunTransform.GetComponent<WallGun>();
+                    Assert.IsNotNull(wallGun);
+                    Transform deathCameraTransform = root.Find("DeathCamera");
+                    Assert.IsNotNull(deathCameraTransform);
+                    Camera deathCamera = deathCameraTransform.GetComponent<Camera>();
+                    Assert.IsNotNull(deathCamera);
+                    Assert.IsFalse(deathCamera.enabled);
+                    Transform hudTransform = root.Find("HudRoot");
+                    Assert.IsNotNull(hudTransform);
+                    HudController hud = hudTransform.GetComponent<HudController>();
+                    Assert.IsNotNull(hud);
+                    Assert.IsTrue(hud.TeamSelect.gameObject.activeSelf, "TeamSelect starts visible");
+                    Assert.IsNotNull(root.Find("WeaponPickupA"));
+                    Assert.IsNotNull(root.Find("WeaponPickupC"));
+
+                    Transform flowTransform = root.Find("MainSceneFlow");
+                    Assert.IsNotNull(flowTransform);
+                    MainSceneFlow flow = flowTransform.GetComponent<MainSceneFlow>();
+                    Assert.IsNotNull(flow);
+                    var flowSerialized = new SerializedObject(flow);
+                    AssertRef(player, flowSerialized, "player");
+                    AssertRef(spawn, flowSerialized, "spawnPoint");
+                    AssertRef(managerTransform.GetComponent<MannequinManager>(), flowSerialized, "mannequins");
+                    AssertRef(wallGun, flowSerialized, "wallGun");
+                    AssertRef(hud, flowSerialized, "hud");
+                    AssertRef(hud.TeamSelect, flowSerialized, "teamSelect");
+                    AssertRef(hud.MobileControls, flowSerialized, "mobileControls");
+                    AssertRef(hud.Hotbar, flowSerialized, "hotbar");
+                    AssertRef(player.InputSource, flowSerialized, "playerInput");
+                    AssertRef(deathCamera, flowSerialized, "deathCamera");
+
+                    EventSystem[] systems = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<EventSystem>(true)).ToArray();
+                    Assert.AreEqual(1, systems.Length, entry.info.SceneName + " needs one EventSystem");
+                    AudioListener[] listeners = root.GetComponentsInChildren<AudioListener>(true);
+                    Assert.AreEqual(1, listeners.Count(l => l.enabled), entry.info.SceneName + " needs one active AudioListener");
+                }
+                finally
+                {
+                    CloseIfOpened(scene, opened);
+                }
             }
+        }
+
+        [Test]
+        public void AllScenes_HaveDaySkyboxAndSkyboxCameras()
+        {
+            string[] scenePaths = System.IO.Directory.GetFiles("Assets/_Project/Scenes", "*.unity", System.IO.SearchOption.AllDirectories)
+                .Select(p => p.Replace('\\', '/'))
+                .ToArray();
+            Assert.GreaterOrEqual(scenePaths.Length, 12, "Boot, MainMenu, Arsenal, 3 maps and 6 dev scenes");
+
+            foreach (string path in scenePaths)
+            {
+                string yaml = System.IO.File.ReadAllText(path);
+                System.Text.RegularExpressions.Match skybox = System.Text.RegularExpressions.Regex.Match(
+                    yaml,
+                    @"m_SkyboxMaterial: \{fileID: (\d+), guid: ([0-9a-f]+)");
+                Assert.IsTrue(skybox.Success && skybox.Groups[1].Value != "0", path + " must have a skybox material");
+                string materialPath = AssetDatabase.GUIDToAssetPath(skybox.Groups[2].Value);
+                StringAssert.StartsWith("Assets/Fantasy Skybox FREE/Cubemaps/Classic/FS000_Day_", materialPath, path + " must use a daytime Fantasy Skybox material");
+
+                System.Text.RegularExpressions.MatchCollection clearFlags = System.Text.RegularExpressions.Regex.Matches(yaml, @"m_ClearFlags: (\d+)");
+                Assert.Greater(clearFlags.Count, 0, path + " should contain at least one camera");
+                foreach (System.Text.RegularExpressions.Match match in clearFlags)
+                {
+                    Assert.AreEqual("1", match.Groups[1].Value, path + " camera must use CameraClearFlags.Skybox");
+                }
+            }
+
+            GameObject playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Characters/Player.prefab");
+            Camera gameplayCamera = playerPrefab.GetComponentInChildren<Camera>(true);
+            Assert.IsNotNull(gameplayCamera);
+            Assert.AreEqual(CameraClearFlags.Skybox, gameplayCamera.clearFlags, "Player gameplay camera must render the skybox");
         }
 
         // ------------------------------------------------------------ Arsenal
@@ -318,32 +345,13 @@ namespace QBLASTER.Tests
 
                 Assert.AreEqual(26, wallCount);
 
-                // Ceiling mesh + 6 light panels + CameraCeiling.
-                Transform ceiling = root.Find("Ceiling");
-                Assert.IsNotNull(ceiling);
-                Assert.AreEqual(new Vector3(0f, 5.7f, 0f), ceiling.localPosition);
-                Assert.AreEqual(new Vector3(36f, 0.2f, 24f), ceiling.localScale);
-                Assert.AreEqual(ShadowCastingMode.Off, ceiling.GetComponent<MeshRenderer>().shadowCastingMode);
-                Assert.IsNull(ceiling.GetComponent<Collider>());
+                // No roof/ceiling geometry in Arsenal.
+                Assert.IsNull(root.Find("Ceiling"), "Arsenal roof must be removed");
+                Assert.IsNull(root.Find("CameraCeiling"), "Arsenal camera ceiling must be removed");
                 for (int i = 0; i < 6; i++)
                 {
-                    int ix = i / 2;
-                    int iz = i % 2;
-                    Transform panel = root.Find($"CeilingPanel_{ix}_{iz}");
-                    Assert.IsNotNull(panel, "missing ceiling panel " + i);
-                    Assert.AreEqual(5.56f, panel.localPosition.y, 1e-4f);
-                    Assert.AreEqual(new Vector3(2.4f, 0.06f, 0.6f), panel.localScale);
-                    Assert.AreEqual(ShadowCastingMode.Off, panel.GetComponent<MeshRenderer>().shadowCastingMode);
-                    Assert.IsNull(panel.GetComponent<Collider>());
+                    Assert.IsNull(root.Find($"CeilingPanel_{i / 2}_{i % 2}"), "Arsenal ceiling panels must be removed");
                 }
-
-                Transform cameraCeiling = root.Find("CameraCeiling");
-                Assert.IsNotNull(cameraCeiling);
-                Assert.AreEqual(GameLayers.CameraBlocker, cameraCeiling.gameObject.layer);
-                BoxCollider cameraCeilingBox = cameraCeiling.GetComponent<BoxCollider>();
-                Assert.IsNotNull(cameraCeilingBox);
-                Assert.AreEqual(new Vector3(80f, 0.2f, 80f), cameraCeilingBox.size);
-                Assert.AreEqual(3.9f, cameraCeilingBox.center.y, 1e-4f);
 
                 // Lights.
                 Light sun = root.Find("Sun").GetComponent<Light>();

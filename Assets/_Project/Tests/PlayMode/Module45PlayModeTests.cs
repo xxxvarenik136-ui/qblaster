@@ -451,8 +451,9 @@ namespace QBLASTER.Tests
 
             Camera gameplayCamera = player.CameraRig.GameplayCamera;
             Physics.Raycast(gameplayCamera.transform.position, gameplayCamera.transform.forward, out RaycastHit probe, 100f, GameLayers.BulletHitMask, QueryTriggerInteraction.Ignore);
-            Assert.IsTrue(probe.collider == enemyObject.GetComponent<Collider>(),
-                $"Probe ray must hit the enemy: camPos={gameplayCamera.transform.position:F2} fwd={gameplayCamera.transform.forward:F2} hit={(probe.collider ? probe.collider.name + "@" + probe.point.ToString("F2") : "none")} enemy={enemyObject.transform.position:F2}");
+            Hitbox probeHitbox = probe.collider != null ? probe.collider.GetComponent<Hitbox>() : null;
+            Assert.IsNotNull(probeHitbox, $"Probe ray must hit a per-limb Hitbox: camPos={gameplayCamera.transform.position:F2} fwd={gameplayCamera.transform.forward:F2} hit={(probe.collider ? probe.collider.name + "@" + probe.point.ToString("F2") : "none")} enemy={enemyObject.transform.position:F2}");
+            Assert.IsTrue(probeHitbox.IsHead, "Probe ray must hit the mannequin head hitbox");
 
             // Record the Grip marker at fire time: the hand moves into the fire pose during the 0.1 s delay.
             Vector3 gripAtShot = Vector3.zero;
@@ -469,12 +470,12 @@ namespace QBLASTER.Tests
             Assert.Less(Vector3.Distance(gripAtShot, effects.LastTracerFrom), 0.4f, "tracer starts at Grip (hand), not at the head");
             Assert.Greater(effects.LastTracerTo.z, 25f, "tracer ends at the mannequin");
 
-            // All 3 burst rounds (shot at 0.08 s intervals) hit the same headshot point after the same delay.
+            // All 3 burst rounds (shot at 0.08 s intervals) hit the head hitbox: 10 * 1.25 = 13 damage each.
             yield return WaitUntil(() => hitEvents >= 3, 1.2f, "three delayed hits applied");
-            Assert.AreEqual(70, enemy.Health, "C deals 10 damage per shot, three hits = 30");
+            Assert.AreEqual(61, enemy.Health, "C deals 13 headshot damage per shot (10 * 1.25 rounded), three hits = 39");
             Assert.AreEqual(3, hitEvents, "TargetHit fires once per enemy hit");
-            Assert.IsTrue(hitHeadshots.All(h => h), "ray hits the upper capsule zone above local y 1.72");
-            Assert.AreEqual(10, effects.LastDamageNumberAmount);
+            Assert.IsTrue(hitHeadshots.All(h => h), "ray hits the head hitbox");
+            Assert.AreEqual(13, effects.LastDamageNumberAmount, "damage number shows the 1.25x headshot damage");
             Assert.GreaterOrEqual(effects.GetActiveCount(EffectKind.Tracer) + effects.GetReusedCount(EffectKind.Tracer), 1);
             Assert.GreaterOrEqual(effects.GetActiveCount(EffectKind.ImpactFlash) + effects.GetReusedCount(EffectKind.ImpactFlash), 1);
             Assert.GreaterOrEqual(effects.GetActiveCount(EffectKind.ImpactSparks) + effects.GetReusedCount(EffectKind.ImpactSparks), 1);
@@ -492,7 +493,7 @@ namespace QBLASTER.Tests
             yield return WaitUntil(() => weapons.TotalShotsFired >= shotsBefore + 1, 0.6f, "friendly shot fired");
             player.StopFiring();
             yield return new WaitForSeconds(0.9f);
-            Assert.AreEqual(70, enemy.Health, "friendly fire deals no damage");
+            Assert.AreEqual(61, enemy.Health, "friendly fire deals no damage");
             Assert.AreEqual(0, hitEvents, "friendly fire does not trigger TargetHit");
 
             // Wall behind the target position: decal + impact, no damage number.
@@ -508,7 +509,7 @@ namespace QBLASTER.Tests
             player.StopFiring();
             yield return WaitUntil(() => effects.GetActiveCount(EffectKind.BulletHole) > 0, 0.9f, "bullet hole spawned after tracer delay");
             Assert.AreEqual(targetZ - 0.1f, effects.LastTracerTo.z, 0.15f, "ray stops on the decal wall front face");
-            Assert.AreEqual(70, enemy.Health);
+            Assert.AreEqual(61, enemy.Health);
             Assert.AreEqual(damageNumbersBefore, effects.LastDamageNumberAmount, "wall hits spawn no damage number");
             Assert.AreEqual(0, hitEvents, "wall hits are not enemy hits");
 
@@ -565,6 +566,71 @@ namespace QBLASTER.Tests
         }
 
         // ------------------------------------------------------------ module 5 entities
+
+        [UnityTest]
+        public IEnumerator Hitboxes_CoverEachLimbAndHead_AndScaleHeadDamage()
+        {
+            CreateFloor();
+            GameObject dummy = SpawnPrefab("Mannequin_Red", Vector3.zero);
+            yield return null;
+            yield return new WaitForSeconds(0.3f);
+            yield return new WaitForEndOfFrame();
+
+            Hitbox[] boxes = dummy.GetComponentsInChildren<Hitbox>(true);
+            Assert.AreEqual(12, boxes.Length, "torso + head + 4 arm + 6 leg hitboxes");
+            Assert.IsNull(dummy.GetComponent<CapsuleCollider>(), "old generic root capsule is gone");
+
+            Hitbox head = boxes.Single(b => b.IsHead);
+            Hitbox torso = boxes.Single(b => b.Zone == HitboxZone.Torso);
+            Hitbox arm = boxes.Single(b => b.name == "Hitbox_ArmR_Lower");
+            Hitbox leg = boxes.Single(b => b.name == "Hitbox_LegL_Lower");
+            Assert.AreEqual(1.25f, head.DamageMultiplier, 1e-4f);
+            Assert.AreEqual(13, head.ApplyMultiplier(10), "10 * 1.25 rounds to 13");
+            Assert.AreEqual(25, Hitbox.ScaleDamage(20, Hitbox.HeadDamageMultiplier));
+            Assert.AreEqual(10, torso.ApplyMultiplier(10), "torso keeps base damage");
+            Assert.AreEqual(10, arm.ApplyMultiplier(10), "arms keep base damage");
+            Assert.AreEqual(10, leg.ApplyMultiplier(10), "legs keep base damage");
+            Assert.IsTrue(boxes.Where(b => !b.IsHead).All(b => Mathf.Approximately(b.DamageMultiplier, 1f)), "only head has a multiplier");
+
+            foreach (Hitbox box in new[] { head, torso, arm, leg })
+            {
+                Bounds bounds = box.OwnCollider.bounds;
+                Vector3 origin = new Vector3(bounds.center.x, bounds.center.y, bounds.min.z - 2.5f);
+                bool didHit = Physics.Raycast(origin, Vector3.forward, out RaycastHit hit, 8f, GameLayers.BulletHitMask, QueryTriggerInteraction.Ignore);
+                Assert.IsTrue(didHit, box.name + " must be hittable from the front");
+                Hitbox hitZone = hit.collider.GetComponent<Hitbox>();
+                Assert.IsNotNull(hitZone, box.name + " ray must hit a Hitbox");
+                Assert.AreEqual(box.Zone, hitZone.Zone, box.name + " ray hits the matching zone");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WallGun_PlayerHeadHitbox_MultipliesDamageBy125()
+        {
+            CreateFloor();
+            PlayerController player = SpawnPlayer(Vector3.zero);
+            yield return null;
+            yield return WaitUntil(() => player.IsGrounded, 1f, "player grounded");
+            yield return new WaitForSeconds(0.3f);
+            yield return new WaitForEndOfFrame();
+
+            Hitbox head = player.GetComponentsInChildren<Hitbox>(true).Single(h => h.IsHead);
+            Assert.AreEqual(1.25f, head.DamageMultiplier, 1e-4f);
+            Bounds bounds = head.OwnCollider.bounds;
+
+            GameObject wallGunObject = SpawnPrefab("WallGun", new Vector3(bounds.center.x, bounds.center.y - 0.02f, -3f));
+            var wallGun = wallGunObject.GetComponent<WallGun>();
+            Assert.IsNotNull(wallGun);
+            wallGun.Setup(player);
+            int startingHealth = player.GetHealth();
+
+            Time.timeScale = 4f;
+            yield return WaitUntil(() => wallGun.FireCount >= 1, 2.0f, "wall gun fires at the player's head");
+            yield return WaitUntil(() => player.GetHealth() < startingHealth, 0.8f, "headshot damage after tracer delay");
+            int expected = startingHealth - Hitbox.ScaleDamage(WallGun.Damage, Hitbox.HeadDamageMultiplier);
+            Assert.AreEqual(expected, player.GetHealth(), "wall gun head hit uses the collider's 1.25x multiplier");
+            Time.timeScale = 1f;
+        }
 
         [UnityTest]
         public IEnumerator Mannequin_DamageFriendlyFireHeadshotFlashDeath()
@@ -625,7 +691,10 @@ namespace QBLASTER.Tests
             Assert.AreEqual(0, mannequin.Health);
             Assert.IsFalse(mannequin.IsAlive);
             Assert.AreEqual(1, died, "Died fires once");
-            Assert.IsFalse(go.GetComponent<CapsuleCollider>().enabled, "collider disabled on death");
+            Assert.IsNull(go.GetComponent<CapsuleCollider>(), "generic root capsule is replaced by limb hitboxes");
+            Hitbox[] deathHitboxes = go.GetComponentsInChildren<Hitbox>(true);
+            Assert.AreEqual(12, deathHitboxes.Length);
+            Assert.IsTrue(deathHitboxes.All(h => h.OwnCollider != null && !h.OwnCollider.enabled), "all hitbox colliders disabled on death");
             Assert.IsFalse(go.transform.Find("Model").gameObject.activeSelf, "Model hidden on death");
             Assert.IsTrue(go.transform.Find("Base").gameObject.activeSelf, "Base stays visible");
             Assert.IsTrue(go.transform.Find("Ring").gameObject.activeSelf, "Ring stays visible");
@@ -715,7 +784,8 @@ namespace QBLASTER.Tests
             yield return WaitUntil(() => player.IsGrounded, 1f, "grounded");
             Assert.IsTrue(player.GameplayActive);
 
-            GameObject wallGunObject = SpawnPrefab("WallGun", new Vector3(0f, 1.35f, -3f));
+            // The character has a large head volume above the torso: aim the base-damage test at the torso.
+            GameObject wallGunObject = SpawnPrefab("WallGun", new Vector3(0f, 0.95f, -3f));
             var wallGun = wallGunObject.GetComponent<WallGun>();
             Assert.IsNotNull(wallGun);
             wallGun.Setup(player);

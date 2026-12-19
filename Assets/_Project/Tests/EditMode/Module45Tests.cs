@@ -123,6 +123,9 @@ namespace QBLASTER.Tests
             Assert.AreEqual(100, Mannequin.DefaultMaxHealth);
             Assert.AreEqual(0.1f, Mannequin.HitFlashTime, 1e-6f);
             Assert.AreEqual(1.72f, Mannequin.HeadMinLocalY, 1e-6f);
+            Assert.AreEqual(1.25f, Hitbox.HeadDamageMultiplier, 1e-6f);
+            Assert.AreEqual(13, Hitbox.ScaleDamage(10, Hitbox.HeadDamageMultiplier));
+            Assert.AreEqual(26, Hitbox.ScaleDamage(WallGun.Damage, Hitbox.HeadDamageMultiplier));
             Assert.AreEqual(1.1f, Mannequin.RobotBlowCenterHeight, 1e-6f);
             Assert.AreEqual(10f, MannequinManager.RespawnTime, 1e-6f);
             Assert.AreEqual(3.0f, WallGun.FireInterval, 1e-6f);

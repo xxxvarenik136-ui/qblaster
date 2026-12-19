@@ -9,7 +9,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4302240386328651780}
-  - component: {fileID: 7007951404420528212}
   - component: {fileID: 7093744572308145769}
   - component: {fileID: 8140425780919460789}
   m_Layer: 9
@@ -37,29 +36,6 @@ Transform:
   - {fileID: 790873631501637050}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!136 &7007951404420528212
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1938465119200946858}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.45
-  m_Height: 2.15
-  m_Direction: 1
-  m_Center: {x: 0, y: 1.155, z: 0}
 --- !u!114 &7093744572308145769
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -97,6 +73,77 @@ MonoBehaviour:
   modelRoot: {fileID: 122283062683799296}
   modelAnimator: {fileID: 4883863765462526018}
   hitFlash: {fileID: 7093744572308145769}
+--- !u!1 &1942228469221191223
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5182373044298420509}
+  - component: {fileID: 3876524425114688309}
+  - component: {fileID: 1623533649658570740}
+  m_Layer: 9
+  m_Name: Hitbox_ArmR_Lower
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5182373044298420509
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1942228469221191223}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8496265066670871557}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &3876524425114688309
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1942228469221191223}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.1
+  m_Height: 0.52
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.21, z: 0}
+--- !u!114 &1623533649658570740
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1942228469221191223}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d9b7790c98ebbf4bb60f80c84b64e3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: QBLASTER.Runtime::QBLASTER.Combat.Hitbox
+  zone: 2
+  damageMultiplier: 1
+  attachedCollider: {fileID: 3876524425114688309}
 --- !u!1 &3567940964747097115
 GameObject:
   m_ObjectHideFlags: 0
@@ -187,6 +234,503 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &4183837146899243990
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6062177094638472434}
+  - component: {fileID: 2767483316582341025}
+  - component: {fileID: 4298182509124990370}
+  m_Layer: 9
+  m_Name: Hitbox_ArmL_Lower
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6062177094638472434
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4183837146899243990}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5564973032675916894}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &2767483316582341025
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4183837146899243990}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.1
+  m_Height: 0.52
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.21, z: 0}
+--- !u!114 &4298182509124990370
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4183837146899243990}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d9b7790c98ebbf4bb60f80c84b64e3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: QBLASTER.Runtime::QBLASTER.Combat.Hitbox
+  zone: 2
+  damageMultiplier: 1
+  attachedCollider: {fileID: 2767483316582341025}
+--- !u!1 &4257986713449714703
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5197299960960917781}
+  - component: {fileID: 3238019384750397511}
+  - component: {fileID: 5704638237711351865}
+  m_Layer: 9
+  m_Name: Hitbox_FootR
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5197299960960917781
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4257986713449714703}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 199335111416488867}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &3238019384750397511
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4257986713449714703}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.115
+  m_Height: 0.32
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.08, z: 0}
+--- !u!114 &5704638237711351865
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4257986713449714703}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d9b7790c98ebbf4bb60f80c84b64e3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: QBLASTER.Runtime::QBLASTER.Combat.Hitbox
+  zone: 3
+  damageMultiplier: 1
+  attachedCollider: {fileID: 3238019384750397511}
+--- !u!1 &4802131422629607474
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2771517384978728}
+  - component: {fileID: 5418447937435649356}
+  - component: {fileID: 3372841338357758099}
+  m_Layer: 9
+  m_Name: Hitbox_ArmL_Upper
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2771517384978728
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4802131422629607474}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7111822585583297508}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &5418447937435649356
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4802131422629607474}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.105
+  m_Height: 0.36
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.12, z: 0}
+--- !u!114 &3372841338357758099
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4802131422629607474}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d9b7790c98ebbf4bb60f80c84b64e3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: QBLASTER.Runtime::QBLASTER.Combat.Hitbox
+  zone: 2
+  damageMultiplier: 1
+  attachedCollider: {fileID: 5418447937435649356}
+--- !u!1 &4943347558955355996
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6054924456967226220}
+  - component: {fileID: 86884415288831359}
+  - component: {fileID: 4245615344936685755}
+  m_Layer: 9
+  m_Name: Hitbox_Torso
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6054924456967226220
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4943347558955355996}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4124789089004300941}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &86884415288831359
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4943347558955355996}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.3
+  m_Height: 1.02
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.36, z: 0}
+--- !u!114 &4245615344936685755
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4943347558955355996}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d9b7790c98ebbf4bb60f80c84b64e3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: QBLASTER.Runtime::QBLASTER.Combat.Hitbox
+  zone: 0
+  damageMultiplier: 1
+  attachedCollider: {fileID: 86884415288831359}
+--- !u!1 &5204152769578629999
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7426890087832734149}
+  - component: {fileID: 8214338515370343944}
+  - component: {fileID: 5973590515733160596}
+  m_Layer: 9
+  m_Name: Hitbox_LegL_Upper
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7426890087832734149
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5204152769578629999}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 78767815492545251}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &8214338515370343944
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5204152769578629999}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.13
+  m_Height: 0.38
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.12, z: 0}
+--- !u!114 &5973590515733160596
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5204152769578629999}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d9b7790c98ebbf4bb60f80c84b64e3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: QBLASTER.Runtime::QBLASTER.Combat.Hitbox
+  zone: 3
+  damageMultiplier: 1
+  attachedCollider: {fileID: 8214338515370343944}
+--- !u!1 &5426469949506125491
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4143905618064278327}
+  - component: {fileID: 8433729293491669359}
+  - component: {fileID: 7433841181310781122}
+  m_Layer: 9
+  m_Name: Hitbox_LegR_Upper
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4143905618064278327
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5426469949506125491}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4147208937193407603}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &8433729293491669359
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5426469949506125491}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.13
+  m_Height: 0.38
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.12, z: 0}
+--- !u!114 &7433841181310781122
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5426469949506125491}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d9b7790c98ebbf4bb60f80c84b64e3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: QBLASTER.Runtime::QBLASTER.Combat.Hitbox
+  zone: 3
+  damageMultiplier: 1
+  attachedCollider: {fileID: 8433729293491669359}
+--- !u!1 &5985760345255713625
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1205126311721160346}
+  - component: {fileID: 673417894320011424}
+  - component: {fileID: 1371452548754998582}
+  m_Layer: 9
+  m_Name: Hitbox_FootL
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1205126311721160346
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5985760345255713625}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1628582009724494627}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &673417894320011424
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5985760345255713625}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.115
+  m_Height: 0.32
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.08, z: 0}
+--- !u!114 &1371452548754998582
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5985760345255713625}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d9b7790c98ebbf4bb60f80c84b64e3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: QBLASTER.Runtime::QBLASTER.Combat.Hitbox
+  zone: 3
+  damageMultiplier: 1
+  attachedCollider: {fileID: 673417894320011424}
 --- !u!1 &6368767416158148783
 GameObject:
   m_ObjectHideFlags: 0
@@ -277,6 +821,290 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &6908502851227309592
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1053822233792693220}
+  - component: {fileID: 6707532117488427200}
+  - component: {fileID: 5721850525678297814}
+  m_Layer: 9
+  m_Name: Hitbox_Head
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1053822233792693220
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6908502851227309592}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8221509711734922943}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &6707532117488427200
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6908502851227309592}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.38
+  m_Height: 1.1
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.41, z: 0}
+--- !u!114 &5721850525678297814
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6908502851227309592}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d9b7790c98ebbf4bb60f80c84b64e3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: QBLASTER.Runtime::QBLASTER.Combat.Hitbox
+  zone: 1
+  damageMultiplier: 1.25
+  attachedCollider: {fileID: 6707532117488427200}
+--- !u!1 &6951875651453153861
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6292536515957119606}
+  - component: {fileID: 699889504827590114}
+  - component: {fileID: 3348781162230035178}
+  m_Layer: 9
+  m_Name: Hitbox_LegL_Lower
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6292536515957119606
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6951875651453153861}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6924498530385295152}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &699889504827590114
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6951875651453153861}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.12
+  m_Height: 0.3
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.1, z: 0}
+--- !u!114 &3348781162230035178
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6951875651453153861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d9b7790c98ebbf4bb60f80c84b64e3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: QBLASTER.Runtime::QBLASTER.Combat.Hitbox
+  zone: 3
+  damageMultiplier: 1
+  attachedCollider: {fileID: 699889504827590114}
+--- !u!1 &6977125950378013992
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8777695668873252927}
+  - component: {fileID: 2043160940993952538}
+  - component: {fileID: 456107047763476268}
+  m_Layer: 9
+  m_Name: Hitbox_LegR_Lower
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8777695668873252927
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6977125950378013992}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1021716268690696585}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &2043160940993952538
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6977125950378013992}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.12
+  m_Height: 0.3
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.1, z: 0}
+--- !u!114 &456107047763476268
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6977125950378013992}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d9b7790c98ebbf4bb60f80c84b64e3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: QBLASTER.Runtime::QBLASTER.Combat.Hitbox
+  zone: 3
+  damageMultiplier: 1
+  attachedCollider: {fileID: 2043160940993952538}
+--- !u!1 &8079750503490414788
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7196909696977347058}
+  - component: {fileID: 7524787727730355475}
+  - component: {fileID: 7415409315040761829}
+  m_Layer: 9
+  m_Name: Hitbox_ArmR_Upper
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7196909696977347058
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8079750503490414788}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7770109728323910062}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &7524787727730355475
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8079750503490414788}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.105
+  m_Height: 0.36
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.12, z: 0}
+--- !u!114 &7415409315040761829
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8079750503490414788}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d9b7790c98ebbf4bb60f80c84b64e3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: QBLASTER.Runtime::QBLASTER.Combat.Hitbox
+  zone: 2
+  damageMultiplier: 1
+  attachedCollider: {fileID: 7524787727730355475}
 --- !u!1001 &969125070018294353
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -355,7 +1183,43 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 3c49f00c721d33f4dac6581c50f69468, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 3768729826767116508, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6054924456967226220}
+    - targetCorrespondingSourceObject: {fileID: 9181623134346800366, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1053822233792693220}
+    - targetCorrespondingSourceObject: {fileID: 8052791189861519797, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2771517384978728}
+    - targetCorrespondingSourceObject: {fileID: 4632452910215269903, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6062177094638472434}
+    - targetCorrespondingSourceObject: {fileID: 7397162098512366591, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7196909696977347058}
+    - targetCorrespondingSourceObject: {fileID: -532609969616853420, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5182373044298420509}
+    - targetCorrespondingSourceObject: {fileID: -8330303660119091022, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7426890087832734149}
+    - targetCorrespondingSourceObject: {fileID: 7884611781732713825, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6292536515957119606}
+    - targetCorrespondingSourceObject: {fileID: -7211700441927265934, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1205126311721160346}
+    - targetCorrespondingSourceObject: {fileID: -5404637776033303006, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4143905618064278327}
+    - targetCorrespondingSourceObject: {fileID: -8980499171017073704, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8777695668873252927}
+    - targetCorrespondingSourceObject: {fileID: 1132417981933130226, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5197299960960917781}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
       insertIndex: -1
@@ -364,6 +1228,11 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 4883863765462526018}
   m_SourcePrefab: {fileID: 100100000, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+--- !u!4 &78767815492545251 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8330303660119091022, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+  m_PrefabInstance: {fileID: 969125070018294353}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &122283062683799296 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
@@ -405,14 +1274,39 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!4 &199335111416488867 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1132417981933130226, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+  m_PrefabInstance: {fileID: 969125070018294353}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &790873631501637050 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
   m_PrefabInstance: {fileID: 969125070018294353}
   m_PrefabAsset: {fileID: 0}
+--- !u!4 &1021716268690696585 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8980499171017073704, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+  m_PrefabInstance: {fileID: 969125070018294353}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1628582009724494627 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -7211700441927265934, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+  m_PrefabInstance: {fileID: 969125070018294353}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &2552603773781643957 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3323565842969272548, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+  m_PrefabInstance: {fileID: 969125070018294353}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4124789089004300941 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3768729826767116508, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+  m_PrefabInstance: {fileID: 969125070018294353}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4147208937193407603 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -5404637776033303006, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
   m_PrefabInstance: {fileID: 969125070018294353}
   m_PrefabAsset: {fileID: 0}
 --- !u!137 &4178705737587513762 stripped
@@ -440,6 +1334,11 @@ SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: 5093572723955298445, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
   m_PrefabInstance: {fileID: 969125070018294353}
   m_PrefabAsset: {fileID: 0}
+--- !u!4 &5564973032675916894 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4632452910215269903, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+  m_PrefabInstance: {fileID: 969125070018294353}
+  m_PrefabAsset: {fileID: 0}
 --- !u!137 &5875638647415815557 stripped
 SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: 6699509228976672724, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
@@ -448,5 +1347,30 @@ SkinnedMeshRenderer:
 --- !u!137 &6325303543536103374 stripped
 SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: -2687250319064130145, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+  m_PrefabInstance: {fileID: 969125070018294353}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6924498530385295152 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7884611781732713825, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+  m_PrefabInstance: {fileID: 969125070018294353}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &7111822585583297508 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8052791189861519797, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+  m_PrefabInstance: {fileID: 969125070018294353}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &7770109728323910062 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7397162098512366591, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+  m_PrefabInstance: {fileID: 969125070018294353}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8221509711734922943 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 9181623134346800366, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
+  m_PrefabInstance: {fileID: 969125070018294353}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8496265066670871557 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -532609969616853420, guid: f650cb49e73dc2d4f9b04b3f7af460d7, type: 3}
   m_PrefabInstance: {fileID: 969125070018294353}
   m_PrefabAsset: {fileID: 0}

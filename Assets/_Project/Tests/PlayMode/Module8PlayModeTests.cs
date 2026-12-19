@@ -126,7 +126,7 @@ namespace QBLASTER.Tests
             _cleanup.Clear();
             yield return null;
 
-            foreach (string sceneName in new[] { "MainMenu", "Main", "Arsenal" })
+            foreach (string sceneName in new[] { "MainMenu", "Map_Small", "Map_Medium", "Map_Big", "Arsenal" })
             {
                 Scene scene = SceneManager.GetSceneByName(sceneName);
                 if (scene.IsValid() && scene.isLoaded)
@@ -245,8 +245,23 @@ namespace QBLASTER.Tests
             view.QuitRequested += () => quits++;
 
             view.PlayButton.onClick.Invoke();
+            Assert.IsTrue(view.MapSelectDialog.activeSelf, "PLAY opens the map picker");
+            Assert.AreEqual(0, requests.Count, "PLAY alone does not load a map scene");
+            view.MapSelectBackButton.onClick.Invoke();
+            Assert.IsFalse(view.MapSelectDialog.activeSelf, "Back closes the map picker");
+            view.PlayButton.onClick.Invoke();
+            view.HandleEscape();
+            Assert.IsFalse(view.MapSelectDialog.activeSelf, "Esc closes the map picker");
+
+            view.PlayButton.onClick.Invoke();
+            view.MapSmallButton.onClick.Invoke();
+            Assert.IsFalse(view.MapSelectDialog.activeSelf);
+            view.PlayButton.onClick.Invoke();
+            view.MapMediumButton.onClick.Invoke();
+            view.PlayButton.onClick.Invoke();
+            view.MapBigButton.onClick.Invoke();
             view.ArsenalButton.onClick.Invoke();
-            CollectionAssert.AreEqual(new[] { "Main", "Arsenal" }, requests.ToArray());
+            CollectionAssert.AreEqual(new[] { "Map_Small", "Map_Medium", "Map_Big", "Arsenal" }, requests.ToArray());
 
             view.FriendsButton.onClick.Invoke();
             Assert.IsTrue(view.FriendsDialog.activeSelf);
@@ -399,6 +414,9 @@ namespace QBLASTER.Tests
             AssertColor(appliedColor, _settings.CrosshairColor, 0.001f);
 
             // Settings close is blocked while a child panel is open; Esc closes children first.
+            // Ensure a deterministic starting state for the developer-panel toggles.
+            _settings.SetDevShowPolygons(false);
+            _settings.SetDevShowObjects(false);
             settings.DeveloperButton.onClick.Invoke();
             DeveloperPanelView dev = settings.DeveloperPanel;
             Assert.IsTrue(dev.IsOpen);
@@ -602,16 +620,16 @@ namespace QBLASTER.Tests
             Assert.IsFalse(view.MenuCamera.enabled);
             Assert.IsFalse(view.MenuListener.enabled);
 
-            // Main scene loads additively with 12 extra neutral mannequins, hidden HUD and firing player.
+            // Benchmark scene loads additively with 12 extra neutral mannequins, hidden HUD and firing player.
             float timeout = 4f;
-            while (SceneManager.GetSceneByName("Main").isLoaded == false && timeout > 0f)
+            while (SceneManager.GetSceneByName("Map_Medium").isLoaded == false && timeout > 0f)
             {
                 timeout -= Time.unscaledDeltaTime;
                 yield return null;
             }
 
-            Scene mainScene = SceneManager.GetSceneByName("Main");
-            Assert.IsTrue(mainScene.isLoaded, "benchmark loads Main additively");
+            Scene mainScene = SceneManager.GetSceneByName("Map_Medium");
+            Assert.IsTrue(mainScene.isLoaded, "benchmark loads Map_Medium additively");
             timeout = 3f;
             while (GameObject.Find("BenchmarkMannequin_00") == null && timeout > 0f)
             {
@@ -678,7 +696,7 @@ namespace QBLASTER.Tests
             StringAssert.Contains("КАДРОВ: " + result.Frames, view.BenchmarkFramesLabel.text);
             StringAssert.Contains("ДЛИТЕЛЬНОСТЬ: 1 СЕК", view.BenchmarkFramesLabel.text);
             StringAssert.Contains("FPS-ЛИМИТ: ВЫКЛ", view.BenchmarkFramesLabel.text);
-            Assert.IsFalse(SceneManager.GetSceneByName("Main").isLoaded, "benchmark unloads the temporary Main scene");
+            Assert.IsFalse(SceneManager.GetSceneByName("Map_Medium").isLoaded, "benchmark unloads the temporary Map_Medium scene");
             Assert.AreEqual(_originalAdaptive, _settings.AdaptiveResolution, "adaptive resolution restored");
             Assert.AreEqual(-1, Application.targetFrameRate, "unlimited FPS restored");
 

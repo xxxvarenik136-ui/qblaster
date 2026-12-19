@@ -23,13 +23,7 @@ namespace QBLASTER.EditorTools
     /// </summary>
     public static class Module9SceneBuilder
     {
-        public const string MainScenePath = "Assets/_Project/Scenes/Main.unity";
         public const string ArsenalScenePath = "Assets/_Project/Scenes/Arsenal.unity";
-
-        public static readonly Vector3 MainPlayerSpawn = new Vector3(0f, 0f, -4.5f);
-        public static readonly Vector3 MainWallGunPosition = new Vector3(-9.55f, 1.35f, 3f);
-        public static readonly Vector3 MainDeathCameraPosition = new Vector3(-8.8f, 6.2f, -8.8f);
-        public static readonly Vector3 MainDeathCameraTarget = new Vector3(0f, 0.3f, 0.5f);
 
         public static readonly Vector3 ArsenalPlayerSpawn = new Vector3(0f, 0f, -4.5f);
         public static readonly Vector3 ArsenalWallGunPosition = new Vector3(15.706f, 1.428f, -5.999f);
@@ -44,93 +38,12 @@ namespace QBLASTER.EditorTools
         public static void BuildAll()
         {
             ProjectConfigurator.EnsureFolder("Assets/_Project/Scenes");
-            BuildMainScene();
             BuildArsenalScene();
+            Module10MapSceneBuilder.BuildAll();
             UpdateBootTarget();
             ApplyFinalBuildSceneList();
             AssetDatabase.SaveAssets();
-            Debug.Log("[QBLASTER] Module 9 scenes built: Main, Arsenal, Boot target MainMenu, final build scene list.");
-        }
-
-        // ------------------------------------------------------------ Main
-
-        public static void BuildMainScene()
-        {
-            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            ConfigureEnvironment(0.9f);
-            var root = new GameObject("Main");
-
-            GameObject arena = Module2PrefabBuilder.InstantiatePrefab(Module2ArenaBuilder.ArenaPrefabPath, root.transform, Vector3.zero, Vector3.zero);
-            arena.name = "Arena";
-            Transform spawnPoint = arena.transform.Find("Spawn");
-            if (spawnPoint == null)
-            {
-                var spawnObject = new GameObject("Spawn");
-                spawnObject.transform.SetParent(arena.transform, false);
-                spawnObject.transform.localPosition = MainPlayerSpawn;
-                spawnPoint = spawnObject.transform;
-            }
-            else
-            {
-                spawnPoint.localPosition = MainPlayerSpawn;
-                PrefabUtility.RecordPrefabInstancePropertyModifications(spawnPoint);
-            }
-
-            GameObject playerObject = Module2PrefabBuilder.InstantiatePrefab(Module3PrefabBuilder.PlayerPrefabPath, root.transform, MainPlayerSpawn, Vector3.zero);
-            playerObject.name = "Player";
-            PlayerController player = playerObject.GetComponent<PlayerController>();
-            PlayerInput playerInput = playerObject.GetComponent<PlayerInput>();
-
-            var managerObject = new GameObject("MannequinManager");
-            managerObject.transform.SetParent(root.transform, false);
-            var manager = managerObject.AddComponent<MannequinManager>();
-            manager.Configure(
-                AssetDatabase.LoadAssetAtPath<GameObject>(Module2PrefabBuilder.PropPrefabRoot + "/Mannequin_Blue.prefab"),
-                AssetDatabase.LoadAssetAtPath<GameObject>(Module2PrefabBuilder.PropPrefabRoot + "/Mannequin_Red.prefab"));
-
-            GameObject wallGunObject = Module2PrefabBuilder.InstantiatePrefab(Module2PrefabBuilder.PropPrefabRoot + "/WallGun.prefab", root.transform, MainWallGunPosition, new Vector3(0f, 90f, 0f));
-            wallGunObject.name = "WallGun";
-            WallGun wallGun = wallGunObject.GetComponent<WallGun>();
-
-            Camera deathCamera = CreateDeathCamera("DeathCamera", root.transform, MainDeathCameraPosition, MainDeathCameraTarget, 68f, 0.05f, 80f);
-            AudioListener deathListener = deathCamera.GetComponent<AudioListener>();
-            WireDeathCamera(player, deathCamera, deathListener);
-
-            GameObject hudObject = Module2PrefabBuilder.InstantiatePrefab(Module7PrefabBuilder.HudPrefabPath, root.transform, Vector3.zero, Vector3.zero);
-            hudObject.name = "HudRoot";
-            HudController hud = hudObject.GetComponent<HudController>();
-            if (hud != null)
-            {
-                hud.SetPlayerReference(player);
-                var hudSerialized = new SerializedObject(hud);
-                SerializedProperty playerProp = hudSerialized.FindProperty("player");
-                if (playerProp != null)
-                {
-                    playerProp.objectReferenceValue = player;
-                }
-
-                hudSerialized.ApplyModifiedPropertiesWithoutUndo();
-                PrefabUtility.RecordPrefabInstancePropertyModifications(hud);
-            }
-
-            var flowObject = new GameObject("MainSceneFlow");
-            flowObject.transform.SetParent(root.transform, false);
-            var flow = flowObject.AddComponent<MainSceneFlow>();
-            flow.Configure(
-                player,
-                spawnPoint,
-                manager,
-                wallGun,
-                hud,
-                hud != null ? hud.TeamSelect : null,
-                hud != null ? hud.HealthBar : null,
-                hud != null ? hud.MobileControls : null,
-                hud != null ? hud.Hotbar : null,
-                playerInput,
-                deathCamera);
-
-            EditorSceneManager.SaveScene(scene, MainScenePath);
-            Debug.Log("[QBLASTER] Module 9 Main scene built: " + MainScenePath);
+            Debug.Log("[QBLASTER] Scenes built: Map_Small, Map_Medium, Map_Big, Arsenal, Boot target MainMenu, final build scene list.");
         }
 
         // ------------------------------------------------------------ Arsenal
@@ -138,7 +51,7 @@ namespace QBLASTER.EditorTools
         public static void BuildArsenalScene()
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            ConfigureEnvironment(1.12f, new Color(0.6f, 0.7f, 0.86f));
+            SceneSkyboxUtility.ApplyToCurrentScene(SceneSkyboxUtility.SkyboxIndexForScene("Arsenal"));
             var root = new GameObject("Arsenal");
 
             Material bits = Module2PrefabBuilder.Mat("Environment/Mat_PrototypeBits");
@@ -181,41 +94,6 @@ namespace QBLASTER.EditorTools
             BuildWallRow(root.transform, "WallsSouth", new Vector3(0f, 0f, -10f), 0f, true, 8);
             BuildWallRow(root.transform, "WallsEast", new Vector3(16f, 0f, 0f), -90f, false, 5);
             BuildWallRow(root.transform, "WallsWest", new Vector3(-16f, 0f, 0f), 90f, false, 5);
-
-            // Ceiling mesh (no collider) and six glowing light panels.
-            Material ceilingMaterial = MaterialFactory.CreateOrUpdateLit("Assets/_Project/Art/Materials/UI/Mat_ArsenalCeiling.mat", new Color(0.035f, 0.045f, 0.06f), 0f, 0.1f);
-            CreateVisualBox("Ceiling", root.transform, new Vector3(0f, 5.7f, 0f), new Vector3(36f, 0.2f, 24f), ceilingMaterial, false);
-
-            Material panelMaterial = MaterialFactory.CreateOrUpdateLit(
-                "Assets/_Project/Art/Materials/UI/Mat_ArsenalCeilingPanel.mat",
-                new Color(0.2f, 0.3f, 0.38f),
-                0f,
-                0.5f,
-                null,
-                new Color(0.34f, 0.56f, 0.72f),
-                1.25f);
-            float[] panelX = { -9f, 0f, 9f };
-            float[] panelZ = { -3.5f, 3.5f };
-            int panelIndex = 0;
-            for (int ix = 0; ix < panelX.Length; ix++)
-            {
-                for (int iz = 0; iz < panelZ.Length; iz++)
-                {
-                    string panelName = $"CeilingPanel_{ix}_{iz}";
-                    CreateVisualBox(panelName, root.transform, new Vector3(panelX[ix], 5.56f, panelZ[iz]), new Vector3(2.4f, 0.06f, 0.6f), panelMaterial, false);
-                    panelIndex++;
-                }
-            }
-
-            _ = panelIndex;
-
-            // Camera ceiling: 80 x 0.2 x 80 at y=3.9 on the CameraBlocker layer (decision 9.2 B).
-            var cameraCeiling = new GameObject("CameraCeiling");
-            cameraCeiling.transform.SetParent(root.transform, false);
-            cameraCeiling.layer = GameLayers.CameraBlocker;
-            var ceilingBox = cameraCeiling.AddComponent<BoxCollider>();
-            ceilingBox.center = new Vector3(0f, 3.9f, 0f);
-            ceilingBox.size = new Vector3(80f, 0.2f, 80f);
 
             // Lighting.
             GameObject sun = Module1SceneBuilder.CreateDirectionalLight(root.transform, new Vector3(48f, 35f, 0f), new Color(1f, 0.95f, 0.82f), 1.3f);
@@ -355,17 +233,6 @@ namespace QBLASTER.EditorTools
 
         // ------------------------------------------------------------ helpers
 
-        private static void ConfigureEnvironment(float ambientEnergy, Color? ambientColor = null)
-        {
-            RenderSettings.skybox = null;
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            Color color = ambientColor ?? new Color(0.55f, 0.66f, 0.82f);
-            Color ambient = color * ambientEnergy;
-            ambient.a = 1f;
-            RenderSettings.ambientLight = ambient;
-            RenderSettings.fog = false;
-        }
-
         private static GameObject CreateVisualBox(string name, Transform parent, Vector3 localPosition, Vector3 scale, Material material, bool castShadows)
         {
             GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -419,7 +286,7 @@ namespace QBLASTER.EditorTools
             }
         }
 
-        private static Camera CreateDeathCamera(string name, Transform parent, Vector3 position, Vector3 target, float fov, float near, float far)
+        public static Camera CreateDeathCamera(string name, Transform parent, Vector3 position, Vector3 target, float fov, float near, float far)
         {
             Quaternion rotation = Quaternion.LookRotation((target - position).normalized, Vector3.up);
             GameObject go = Module1SceneBuilder.CreateCamera(name, position, rotation, fov, near, far, new Color(0.025f, 0.035f, 0.055f, 1f), false, false);
@@ -433,7 +300,7 @@ namespace QBLASTER.EditorTools
             return camera;
         }
 
-        private static void WireDeathCamera(PlayerController player, Camera deathCamera, AudioListener deathListener)
+        public static void WireDeathCamera(PlayerController player, Camera deathCamera, AudioListener deathListener)
         {
             if (player == null)
             {
@@ -491,7 +358,9 @@ namespace QBLASTER.EditorTools
             {
                 new EditorBuildSettingsScene(Module1SceneBuilder.BootScenePath, true),
                 new EditorBuildSettingsScene(Module8SceneBuilder.MainMenuScenePath, true),
-                new EditorBuildSettingsScene(MainScenePath, true),
+                new EditorBuildSettingsScene(MapCatalog.SmallScenePath, true),
+                new EditorBuildSettingsScene(MapCatalog.MediumScenePath, true),
+                new EditorBuildSettingsScene(MapCatalog.BigScenePath, true),
                 new EditorBuildSettingsScene(ArsenalScenePath, true),
             };
         }

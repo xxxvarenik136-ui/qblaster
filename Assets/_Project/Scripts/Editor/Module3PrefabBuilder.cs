@@ -50,6 +50,8 @@ namespace QBLASTER.EditorTools
                 Vector3.zero,
                 Module2PrefabBuilder.MannequinBlueModelPath);
 
+            CharacterHitboxBuilder.AddHitboxes(model.transform, GameLayers.Player);
+
             // Weapon socket as an added child of the hand.r bone inside the Player prefab
             // (the imported FBX asset itself is never modified).
             Transform hand = Module2PrefabBuilder.FindDeepChild(model.transform, "hand.r");
@@ -115,7 +117,7 @@ namespace QBLASTER.EditorTools
             camera.fieldOfView = PlayerTuning.CameraFov;
             camera.nearClipPlane = PlayerTuning.CameraNear;
             camera.farClipPlane = PlayerTuning.CameraFar;
-            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.clearFlags = CameraClearFlags.Skybox;
             camera.backgroundColor = new Color(0.025f, 0.035f, 0.055f, 1f);
             camera.allowHDR = false;
             camera.allowMSAA = true;

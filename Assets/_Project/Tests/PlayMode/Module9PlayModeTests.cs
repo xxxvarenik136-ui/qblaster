@@ -115,7 +115,7 @@ namespace QBLASTER.Tests
                 SceneManager.SetActiveScene(_testScene);
             }
 
-            foreach (string sceneName in new[] { "MainMenu", "Main", "Arsenal" })
+            foreach (string sceneName in new[] { "MainMenu", "Map_Small", "Map_Medium", "Map_Big", "Arsenal" })
             {
                 Scene scene = SceneManager.GetSceneByName(sceneName);
                 if (scene.IsValid() && scene.isLoaded && scene != SceneManager.GetActiveScene())
@@ -180,9 +180,9 @@ namespace QBLASTER.Tests
         // ------------------------------------------------------------ Main scene flow
 
         [UnityTest]
-        public IEnumerator MainScene_TeamSelectSpawnWeaponsWallGunDeathRespawnAndQuit()
+        public IEnumerator WeaponMap_TeamSelectSpawnWeaponsWallGunDeathRespawnAndQuit()
         {
-            yield return LoadAdditive("Main");
+            yield return LoadAdditive("Map_Small");
             yield return null;
 
             MainSceneFlow flow = Object.FindAnyObjectByType<MainSceneFlow>();
@@ -208,7 +208,7 @@ namespace QBLASTER.Tests
             Assert.IsFalse(hud.MobileControls.InputEnabled);
             Assert.IsFalse(hud.Hotbar.InputEnabled);
             Assert.AreSame(player, wallGun.Player);
-            AssertNear(new Vector3(0f, 0f, -4.5f), player.transform.position, 0.05f);
+            AssertNear(new Vector3(0f, 0f, -3.5f), player.transform.position, 0.05f);
             Assert.AreEqual(1, CountActiveListeners());
             yield return null;
             Assert.AreEqual(0, wallGun.FireCount, "wall gun stays silent before team selection");
@@ -236,7 +236,7 @@ namespace QBLASTER.Tests
             Assert.GreaterOrEqual(player.transform.position.y, 0f, "player stays on the arena floor");
             Assert.Less(player.transform.position.y, 0.2f);
             Assert.AreEqual(0f, player.transform.position.x, 0.05f);
-            Assert.AreEqual(-4.5f, player.transform.position.z, 0.05f);
+            Assert.AreEqual(-3.5f, player.transform.position.z, 0.05f);
 
             // All three weapons work in Main (B starter, A and C collected like pickups do).
             WeaponInventory inventory = player.Inventory;
@@ -316,7 +316,7 @@ namespace QBLASTER.Tests
             Assert.AreEqual(ammoA, inventory.Slots[1].Ammo, "respawn keeps A ammo");
             Assert.AreEqual(ammoC, inventory.Slots[2].Ammo, "respawn keeps C ammo");
             Assert.Greater(inventory.Slots[0].Ammo, 0, "starter B remains owned");
-            AssertNear(new Vector3(0f, 0f, -4.5f), player.transform.position, 0.3f);
+            AssertNear(new Vector3(0f, 0f, -3.5f), player.transform.position, 0.3f);
             Assert.AreEqual(1, CountActiveListeners());
 
             // Esc requests quit (QuitEnabled=false keeps the test alive).
@@ -420,9 +420,11 @@ namespace QBLASTER.Tests
             Assert.AreEqual("MainMenu", GameServices.Scenes.CurrentSceneName);
 
             menu.PlayGame();
+            Assert.IsTrue(menu.MapSelectDialog.activeSelf, "PLAY opens the map selection dialog");
+            menu.MapSmallButton.onClick.Invoke();
             yield return null;
-            yield return WaitForActiveScene("Main", 5f);
-            Assert.AreEqual("Main", SceneManager.GetActiveScene().name, "ИГРАТЬ loads Main");
+            yield return WaitForActiveScene("Map_Small", 5f);
+            Assert.AreEqual("Map_Small", SceneManager.GetActiveScene().name, "map choice loads Map_Small");
             MainSceneFlow mainFlow = Object.FindAnyObjectByType<MainSceneFlow>();
             Assert.IsNotNull(mainFlow);
             Assert.IsTrue(mainFlow.TeamSelect.gameObject.activeSelf);

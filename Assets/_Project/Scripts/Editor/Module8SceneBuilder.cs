@@ -30,48 +30,31 @@ namespace QBLASTER.EditorTools
             ProjectConfigurator.EnsureFolder("Assets/_Project/Art/Materials/UI");
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            RenderSettings.skybox = null;
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            Color ambient = new Color(0.55f, 0.66f, 0.82f) * 0.9f;
-            ambient.a = 1f;
-            RenderSettings.ambientLight = ambient;
-            RenderSettings.fog = false;
+            SceneSkyboxUtility.ApplyToCurrentScene(SceneSkyboxUtility.SkyboxIndexForScene("MainMenu"));
 
             var root = new GameObject("MainMenu");
 
-            // Arena background (Env_Arena); remove the two gameplay pickups because they look like drones.
-            GameObject arena = Module2PrefabBuilder.InstantiatePrefab(Module2ArenaBuilder.ArenaPrefabPath, root.transform, Vector3.zero, Vector3.zero);
-            arena.name = "Arena";
-            if (PrefabUtility.IsPartOfPrefabInstance(arena))
+            // No old arena diorama or menu roof: the hero stands on the glowing platform against the day skybox.
+            Material menuFloorMaterial = PrototypeMaterialLibrary.ProBuilderDefault;
+            GameObject menuFloor = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            menuFloor.name = "MenuFloor";
+            menuFloor.transform.SetParent(root.transform, false);
+            menuFloor.transform.localPosition = new Vector3(0f, -0.12f, 0f);
+            menuFloor.transform.localScale = new Vector3(32f, 0.12f, 32f);
+            Collider menuFloorCollider = menuFloor.GetComponent<Collider>();
+            if (menuFloorCollider != null)
             {
-                PrefabUtility.UnpackPrefabInstance(arena, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                Object.DestroyImmediate(menuFloorCollider);
             }
 
-            foreach (string pickupName in new[] { "WeaponPickupA", "WeaponPickupC" })
+            MeshRenderer menuFloorRenderer = menuFloor.GetComponent<MeshRenderer>();
+            if (menuFloorRenderer != null)
             {
-                Transform pickup = arena.transform.Find(pickupName);
-                if (pickup != null)
-                {
-                    Object.DestroyImmediate(pickup.gameObject);
-                }
+                menuFloorRenderer.sharedMaterial = menuFloorMaterial;
+                menuFloorRenderer.shadowCastingMode = ShadowCastingMode.Off;
             }
 
-            // Menu ceiling: 20 x 0.18 x 20 at y = 4.1, dark grey, no shadows, no collider.
-            Material ceilingMaterial = MaterialFactory.CreateOrUpdateLit("Assets/_Project/Art/Materials/UI/Mat_MenuCeiling.mat", new Color(0.16f, 0.17f, 0.19f), 0f, 0.1f);
-            GameObject ceiling = Module1SceneBuilder.CreateCube("MenuCeiling", root.transform, new Vector3(0f, 4.1f, 0f), new Vector3(20f, 0.18f, 20f), ceilingMaterial, 0);
-            Collider ceilingCollider = ceiling.GetComponent<Collider>();
-            if (ceilingCollider != null)
-            {
-                Object.DestroyImmediate(ceilingCollider);
-            }
-
-            MeshRenderer ceilingRenderer = ceiling.GetComponent<MeshRenderer>();
-            if (ceilingRenderer != null)
-            {
-                ceilingRenderer.shadowCastingMode = ShadowCastingMode.Off;
-            }
-
-            ceiling.isStatic = true;
+            menuFloor.isStatic = true;
 
             // Hero platform: base cylinder, glowing torus ring and point light.
             Mesh baseMesh = MeshFactory.CreateOrUpdateCylinder("Cylinder_MenuPedestalBase", 1.18f, 1.3f, 0.16f, 64);
@@ -174,6 +157,9 @@ namespace QBLASTER.EditorTools
                 visualRoot.localPosition = visualPos;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(visualRoot);
             }
+
+            // Directional sunlight for the menu scene (settings shadow toggles also target "Sun").
+            Module1SceneBuilder.CreateDirectionalLight(root.transform, new Vector3(48f, 35f, 0f), new Color(1f, 0.94f, 0.82f), 1.15f).name = "Sun";
 
             // Hero lights.
             Module2PrefabBuilder.AddPointLight("HeroKeyLight", root.transform, new Vector3(4.2f, 3.1f, -3.5f), new Color(0.72f, 0.9f, 1f), 2.2f, 5.5f, true);

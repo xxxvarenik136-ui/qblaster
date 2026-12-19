@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using QBLASTER.Combat;
 using QBLASTER.Core;
 using QBLASTER.Effects;
 using QBLASTER.Player;
@@ -28,7 +29,13 @@ namespace QBLASTER.Level
         private PlayerController _player;
         private float _cooldown = FireInterval;
         private float _flash;
-        private readonly List<float> _pendingPlayerDamage = new List<float>();
+        private struct PendingPlayerDamage
+        {
+            public float Remaining;
+            public int Damage;
+        }
+
+        private readonly List<PendingPlayerDamage> _pendingPlayerDamage = new List<PendingPlayerDamage>();
 
         public float Cooldown => _cooldown;
         public int FireCount { get; private set; }
@@ -150,11 +157,38 @@ namespace QBLASTER.Level
             Vector3 to = from + direction * MaxDistance;
             Vector3 endPosition = to;
             bool hitsPlayer = false;
+            int hitDamage = Damage;
 
-            if (Physics.Raycast(from, direction, out RaycastHit hit, MaxDistance, GameLayers.WallGunHitMask, QueryTriggerInteraction.Ignore))
+            RaycastHit[] hits = Physics.RaycastAll(from, direction, MaxDistance, GameLayers.WallGunHitMask, QueryTriggerInteraction.Ignore);
+            RaycastHit nearest = default;
+            float nearestDistance = float.MaxValue;
+            bool hasNearest = false;
+            for (int i = 0; i < hits.Length; i++)
             {
-                endPosition = hit.point;
-                hitsPlayer = _player != null && hit.collider.GetComponentInParent<PlayerController>() == _player;
+                // The CharacterController is movement geometry, not a damage hitbox: skip it so the
+                // ray reaches the player's per-limb Hitbox colliders behind/inside the capsule.
+                if (hits[i].collider is CharacterController)
+                {
+                    continue;
+                }
+
+                if (hits[i].distance < nearestDistance)
+                {
+                    nearest = hits[i];
+                    nearestDistance = hits[i].distance;
+                    hasNearest = true;
+                }
+            }
+
+            if (hasNearest)
+            {
+                endPosition = nearest.point;
+                hitsPlayer = _player != null && nearest.collider.GetComponentInParent<PlayerController>() == _player;
+                if (hitsPlayer)
+                {
+                    Hitbox hitbox = nearest.collider.GetComponent<Hitbox>() ?? nearest.collider.GetComponentInParent<Hitbox>();
+                    hitDamage = hitbox != null ? hitbox.ApplyMultiplier(Damage) : Damage;
+                }
             }
 
             EffectService effects = EffectService.Instance;
@@ -164,7 +198,7 @@ namespace QBLASTER.Level
             if (hitsPlayer)
             {
                 float delay = Mathf.Clamp(Vector3.Distance(from, endPosition) / TracerSpeed, 0.05f, 0.8f);
-                _pendingPlayerDamage.Add(delay);
+                _pendingPlayerDamage.Add(new PendingPlayerDamage { Remaining = delay, Damage = hitDamage });
             }
 
             _flash = FlashTime;
@@ -180,10 +214,12 @@ namespace QBLASTER.Level
         {
             for (int i = _pendingPlayerDamage.Count - 1; i >= 0; i--)
             {
-                float remaining = _pendingPlayerDamage[i] - dt;
+                PendingPlayerDamage pending = _pendingPlayerDamage[i];
+                float remaining = pending.Remaining - dt;
                 if (remaining > 0f)
                 {
-                    _pendingPlayerDamage[i] = remaining;
+                    pending.Remaining = remaining;
+                    _pendingPlayerDamage[i] = pending;
                     continue;
                 }
 
@@ -191,7 +227,7 @@ namespace QBLASTER.Level
                 if (_player != null)
                 {
                     // The turret passes no attacker team, so it can hurt any team like in Godot.
-                    _player.TakeDamage(Damage);
+                    _player.TakeDamage(pending.Damage);
                 }
             }
         }

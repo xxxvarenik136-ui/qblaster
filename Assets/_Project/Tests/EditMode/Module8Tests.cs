@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using QBLASTER.Core;
 using QBLASTER.EditorTools;
+using QBLASTER.Level;
 using QBLASTER.Player;
 using QBLASTER.Settings;
 using QBLASTER.UI;
@@ -148,6 +149,11 @@ namespace QBLASTER.Tests
             Assert.IsNotNull(view.QuitButton);
             Assert.IsNotNull(view.FriendsBackButton);
             Assert.IsNotNull(view.ResultsCloseButton);
+            Assert.IsNotNull(view.MapSelectDialog);
+            Assert.IsNotNull(view.MapSmallButton);
+            Assert.IsNotNull(view.MapMediumButton);
+            Assert.IsNotNull(view.MapBigButton);
+            Assert.IsNotNull(view.MapSelectBackButton);
             Assert.IsNotNull(view.Settings);
             Assert.IsNotNull(view.FriendsDialog);
             Assert.IsNotNull(view.BenchmarkOverlay);
@@ -173,7 +179,7 @@ namespace QBLASTER.Tests
             Assert.AreEqual("←", MenuUiRuntime.LabelOf(view.QuitButton).text);
             Assert.AreEqual("▶", Find<TMP_Text>(prefab.transform, "Triangle").text);
             Assert.AreEqual("ИГРАТЬ", view.PlayButton.transform.Find("Content/Labels/Title").GetComponent<TMP_Text>().text);
-            Assert.AreEqual("DEATHMATCH  →", Find<TMP_Text>(prefab.transform, "Mode").text);
+            Assert.AreEqual("ВЫБОР КАРТЫ  →", Find<TMP_Text>(prefab.transform, "Mode").text);
             Assert.AreEqual("VERSION 2.0  //  READY TO BATTLE", Find<TMP_Text>(prefab.transform, "Footer").text);
             Assert.AreEqual("[LV. 08] BLUE UNIT", Find<TMP_Text>(prefab.transform, "UnitLabel").text);
             Assert.AreEqual("⚙  0", Find<TMP_Text>(prefab.transform, "CoinsLabel").text);
@@ -222,9 +228,15 @@ namespace QBLASTER.Tests
             Assert.Less(xpFillTransform.GetComponent<RectTransform>().anchorMax.x, 0.8f, "XP bar at 72%");
 
             // Dialogs/overlays start hidden.
+            Assert.IsFalse(view.MapSelectDialog.activeSelf);
             Assert.IsFalse(view.FriendsDialog.activeSelf);
             Assert.IsFalse(view.BenchmarkOverlay.activeSelf);
             Assert.IsFalse(view.BenchmarkResults.activeSelf);
+            Assert.AreEqual(MainMenuView.MapSelectTitle, Find<TMP_Text>(view.MapSelectDialog.transform, "Title").text);
+            Assert.AreEqual(MapCatalog.Small.MenuLabel, MenuUiRuntime.LabelOf(view.MapSmallButton).text);
+            Assert.AreEqual(MapCatalog.Medium.MenuLabel, MenuUiRuntime.LabelOf(view.MapMediumButton).text);
+            Assert.AreEqual(MapCatalog.Big.MenuLabel, MenuUiRuntime.LabelOf(view.MapBigButton).text);
+            Assert.AreEqual("НАЗАД", MenuUiRuntime.LabelOf(view.MapSelectBackButton).text);
             Assert.AreEqual("НАЗАД", MenuUiRuntime.LabelOf(view.FriendsBackButton).text);
             Assert.AreEqual("Список друзей появится в следующем обновлении.", Find<TMP_Text>(view.FriendsDialog.transform, "Message").text);
             Assert.AreEqual("БЕНЧМАРК", Find<TMP_Text>(view.BenchmarkOverlay.transform, "Title").text);
@@ -268,8 +280,8 @@ namespace QBLASTER.Tests
                 Assert.Greater(t.localScale.z, 0f, t.name + " scale.z");
             }
 
-            // 45 buttons built for the whole HUD (main menu + settings + subpanels).
-            Assert.AreEqual(45, prefab.GetComponentsInChildren<Button>(true).Length);
+            // 49 buttons built for the whole HUD (main menu + map picker + settings + subpanels).
+            Assert.AreEqual(49, prefab.GetComponentsInChildren<Button>(true).Length);
         }
 
         [Test]
@@ -438,7 +450,7 @@ namespace QBLASTER.Tests
         // ------------------------------------------------------------ scene
 
         [Test]
-        public void MainMenuScene_HasArenaBackgroundHeroPlatformCameraAndEventSystem()
+        public void MainMenuScene_HasSkyboxFloorHeroPlatformCameraAndEventSystem()
         {
             Assert.IsTrue(System.IO.File.Exists(MenuScenePath));
             Assert.IsTrue(EditorBuildSettings.scenes.Any(s => s.path == MenuScenePath && s.enabled), "MainMenu must be in the final build scene list");
@@ -463,24 +475,20 @@ namespace QBLASTER.Tests
                     return t.gameObject;
                 }
 
-                // Background arena without pickups (they look like drones in the menu).
-                Transform arena = root.Find("Arena");
-                Assert.IsNotNull(arena);
-                Assert.IsNull(arena.Find("WeaponPickupA"), "pickup A must be removed from the menu arena");
-                Assert.IsNull(arena.Find("WeaponPickupC"), "pickup C must be removed from the menu arena");
-                Assert.IsNotNull(arena.Find("Spawn"));
-                Assert.AreEqual(new Vector3(0f, 0f, -6f), arena.Find("Spawn").position, "arena spawn moved with prefab origin");
-                Assert.IsTrue(arena.GetComponentsInChildren<MeshRenderer>(true).Length > 20, "arena background geometry must stay");
-
-                // Ceiling.
-                GameObject ceiling = FindGo("MenuCeiling");
-                Assert.AreEqual(new Vector3(0f, 4.1f, 0f), ceiling.transform.localPosition);
-                Assert.AreEqual(new Vector3(20f, 0.18f, 20f), ceiling.transform.localScale);
-                Assert.IsNull(ceiling.GetComponent<Collider>());
-                MeshRenderer ceilingRenderer = ceiling.GetComponent<MeshRenderer>();
-                Assert.IsNotNull(ceilingRenderer);
-                Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, ceilingRenderer.shadowCastingMode);
-                AssertColor(new Color(0.16f, 0.17f, 0.19f), ceilingRenderer.sharedMaterial.GetColor("_BaseColor"));
+                // Old arena diorama and roof are gone; the menu stands on the ProBuilder floor under the day skybox.
+                Assert.IsNull(root.Find("Arena"), "old arena background must not be used in the main menu");
+                Assert.IsNull(MenuUiRuntime.FindDeep(root, "MenuCeiling"), "menu roof must be removed");
+                Transform menuFloor = root.Find("MenuFloor");
+                Assert.IsNotNull(menuFloor);
+                Assert.IsNull(menuFloor.GetComponent<Collider>());
+                Assert.AreEqual("ProBuilderDefault", menuFloor.GetComponent<MeshRenderer>().sharedMaterial.name);
+                string sceneYaml = System.IO.File.ReadAllText(MenuScenePath);
+                System.Text.RegularExpressions.Match menuSkybox = System.Text.RegularExpressions.Regex.Match(sceneYaml, @"m_SkyboxMaterial: \{fileID: 2100000, guid: ([0-9a-f]+)");
+                Assert.IsTrue(menuSkybox.Success, "MainMenu needs a serialized daytime skybox");
+                StringAssert.StartsWith("Assets/Fantasy Skybox FREE/Cubemaps/Classic/FS000_Day_", AssetDatabase.GUIDToAssetPath(menuSkybox.Groups[1].Value));
+                Camera sceneMenuCamera = root.GetComponentInChildren<Camera>(true);
+                Assert.IsNotNull(sceneMenuCamera);
+                Assert.AreEqual(CameraClearFlags.Skybox, sceneMenuCamera.clearFlags);
 
                 // Hero platform.
                 GameObject platform = FindGo("HeroPlatform");
@@ -521,7 +529,7 @@ namespace QBLASTER.Tests
                 Assert.IsTrue(hero.GetComponentsInChildren<AudioListener>(true).All(l => !l.enabled), "hero listener off");
                 Transform visualRoot = heroGo.transform.Find("VisualRoot");
                 Assert.IsNotNull(visualRoot);
-                Assert.AreEqual(0.13f, visualRoot.localPosition.y, 0.025f, "hero feet compensated onto platform top");
+                Assert.AreEqual(0f, visualRoot.localPosition.y, 0.025f, "hero feet rest on the platform top with the prefab's -skinWidth VisualRoot");
 
                 // Lights.
                 Light key = FindGo("HeroKeyLight").GetComponent<Light>();
@@ -545,6 +553,7 @@ namespace QBLASTER.Tests
                 Assert.AreEqual(46f, menuCamera.fieldOfView, 1e-4f);
                 Assert.AreEqual(0.05f, menuCamera.nearClipPlane, 1e-4f);
                 Assert.AreEqual(60f, menuCamera.farClipPlane, 1e-4f);
+                Assert.AreEqual(CameraClearFlags.Skybox, menuCamera.clearFlags);
                 Assert.AreEqual(new Vector3(5.8f, 1.8f, -5.3f), cameraGo.transform.position);
                 Vector3 look = (new Vector3(1.85f, 1.15f, -1.35f) - cameraGo.transform.position).normalized;
                 Assert.Greater(Vector3.Dot(menuCamera.transform.forward, look), 0.999f);
@@ -564,6 +573,10 @@ namespace QBLASTER.Tests
                 Assert.IsNotNull(view.Settings.DeveloperPanel);
                 Assert.IsNotNull(view.Settings.LayoutEditor);
                 Assert.IsNotNull(view.Settings.ColorPicker);
+                Assert.IsNotNull(view.MapSelectDialog);
+                Assert.IsNotNull(view.MapSmallButton);
+                Assert.IsNotNull(view.MapMediumButton);
+                Assert.IsNotNull(view.MapBigButton);
 
                 // Exactly one EventSystem (uGUI buttons need it) and one active AudioListener.
                 EventSystem[] systems = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<EventSystem>(true)).ToArray();

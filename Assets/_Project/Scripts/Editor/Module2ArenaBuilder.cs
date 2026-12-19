@@ -166,12 +166,7 @@ namespace QBLASTER.EditorTools
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            RenderSettings.skybox = null;
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            Color ambient = new Color(0.55f, 0.66f, 0.82f) * 0.9f;
-            ambient.a = 1f;
-            RenderSettings.ambientLight = ambient;
-            RenderSettings.fog = false;
+            SceneSkyboxUtility.ApplyToCurrentScene(SceneSkyboxUtility.SkyboxIndexForScene("Module2Showcase"));
 
             // Complete arena from the reusable prefab.
             var arena = Module2PrefabBuilder.InstantiatePrefab(ArenaPrefabPath, null, Vector3.zero, Vector3.zero);

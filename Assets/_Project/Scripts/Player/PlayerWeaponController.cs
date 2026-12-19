@@ -575,9 +575,13 @@ namespace QBLASTER.Player
             if (didHit)
             {
                 bool withDecal = hit.collider.GetComponentInParent<BulletDecalSurface>() != null;
+                Hitbox hitbox = hit.collider.GetComponent<Hitbox>() ?? hit.collider.GetComponentInParent<Hitbox>();
                 ITarget target = hit.collider.GetComponentInParent<ITarget>();
                 bool isEnemy = target != null && target.IsEnemyOf(player.GetTeam());
-                bool headshot = isEnemy && target.IsHeadshot(hit.point);
+                bool headshot = isEnemy && (hitbox != null ? hitbox.IsHead : target.IsHeadshot(hit.point));
+                int damage = hitbox != null
+                    ? hitbox.ApplyMultiplier(definition.damage)
+                    : (headshot ? Hitbox.ScaleDamage(definition.damage, Hitbox.HeadDamageMultiplier) : definition.damage);
                 float delay = WeaponFiringMath.HitDelay((shotOrigin - endPosition).magnitude);
                 _pendingHits.Add(new PendingHit
                 {
@@ -588,7 +592,7 @@ namespace QBLASTER.Player
                     Target = target,
                     IsEnemy = isEnemy,
                     Headshot = headshot,
-                    Damage = definition.damage,
+                    Damage = damage,
                     AttackerTeam = player.GetTeam(),
                 });
             }

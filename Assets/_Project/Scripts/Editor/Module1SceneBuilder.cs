@@ -53,6 +53,7 @@ namespace QBLASTER.EditorTools
         private static void BuildBootScene()
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            SceneSkyboxUtility.ApplyToCurrentScene(SceneSkyboxUtility.SkyboxIndexForScene("Boot"));
 
             var boot = new GameObject("Boot");
             var bootstrapper = boot.AddComponent<Bootstrapper>();
@@ -145,13 +146,7 @@ namespace QBLASTER.EditorTools
 
         private static void ConfigureEnvironment()
         {
-            RenderSettings.skybox = null;
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            // Godot environment: ambient (0.55, 0.66, 0.82) * energy 0.9.
-            Color ambient = new Color(0.55f, 0.66f, 0.82f) * 0.9f;
-            ambient.a = 1f;
-            RenderSettings.ambientLight = ambient;
-            RenderSettings.fog = false;
+            SceneSkyboxUtility.ApplyToCurrentScene(SceneSkyboxUtility.SkyboxIndexForScene("Dev"));
         }
 
         public static GameObject CreateCamera(
@@ -172,7 +167,7 @@ namespace QBLASTER.EditorTools
             camera.fieldOfView = fov;
             camera.nearClipPlane = near;
             camera.farClipPlane = far;
-            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.clearFlags = CameraClearFlags.Skybox;
             camera.backgroundColor = backgroundColor;
             camera.allowHDR = false;
             camera.allowMSAA = true;

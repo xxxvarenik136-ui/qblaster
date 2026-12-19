@@ -568,11 +568,8 @@ namespace QBLASTER.EditorTools
             AddMesh("Ring", root.transform, ringMesh, new Vector3(0f, 0.085f, 0f), Vector3.zero, Vector3.one, Mat("Props/Mat_MannequinRing"));
             GameObject model = AddCharacterModel(root.transform, "Model", character, new Vector3(0f, 0.08f, 0f), fbxPath);
 
-            var capsule = root.AddComponent<CapsuleCollider>();
-            capsule.center = new Vector3(0f, 1.155f, 0f);
-            capsule.radius = 0.45f;
-            capsule.height = 2.15f;
-            capsule.direction = 1;
+            // Per-limb hitboxes replace the old single root capsule.
+            CharacterHitboxBuilder.AddHitboxes(model.transform, GameLayers.World);
 
             // Module 5: hit flash overlay (duplicated skinned meshes with a red unlit material) + target logic.
             SkinnedMeshRenderer[] renderers = model.GetComponentsInChildren<SkinnedMeshRenderer>(true);

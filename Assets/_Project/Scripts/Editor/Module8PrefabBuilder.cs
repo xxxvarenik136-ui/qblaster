@@ -1,4 +1,5 @@
 using QBLASTER.Core;
+using QBLASTER.Level;
 using QBLASTER.UI;
 using TMPro;
 using UnityEditor;
@@ -32,6 +33,13 @@ namespace QBLASTER.EditorTools
             GameObject mainUi = BuildMainMenuUI(canvasRect, russo, lilita, out Button playButton, out Button arsenalButton, out Button settingsButton, out Button friendsButton, out Button quitButton);
 
             SettingsPanelView settingsPanel = BuildSettingsPanel(canvasRect);
+            GameObject mapSelectDialog = BuildMapSelectDialog(
+                canvasRect,
+                russo,
+                out Button mapSmallButton,
+                out Button mapMediumButton,
+                out Button mapBigButton,
+                out Button mapSelectBackButton);
             GameObject friendsDialog = BuildFriendsDialog(canvasRect, russo, out Button friendsBackButton);
             GameObject benchmarkOverlay = BuildBenchmarkOverlay(canvasRect, russo, out TMP_Text benchmarkStatus);
             GameObject benchmarkResults = BuildBenchmarkResults(
@@ -51,10 +59,15 @@ namespace QBLASTER.EditorTools
             SerializedObject viewSerialized = new SerializedObject(view);
             SetRef(viewSerialized, "mainUi", mainUi);
             SetRef(viewSerialized, "settingsPanel", settingsPanel);
+            SetRef(viewSerialized, "mapSelectDialog", mapSelectDialog);
             SetRef(viewSerialized, "friendsDialog", friendsDialog);
             SetRef(viewSerialized, "benchmarkOverlay", benchmarkOverlay);
             SetRef(viewSerialized, "benchmarkResults", benchmarkResults);
             SetRef(viewSerialized, "playButton", playButton);
+            SetRef(viewSerialized, "mapSmallButton", mapSmallButton);
+            SetRef(viewSerialized, "mapMediumButton", mapMediumButton);
+            SetRef(viewSerialized, "mapBigButton", mapBigButton);
+            SetRef(viewSerialized, "mapSelectBackButton", mapSelectBackButton);
             SetRef(viewSerialized, "arsenalButton", arsenalButton);
             SetRef(viewSerialized, "settingsButton", settingsButton);
             SetRef(viewSerialized, "friendsButton", friendsButton);
@@ -147,7 +160,7 @@ namespace QBLASTER.EditorTools
             MenuUiBuilder.TopLeftStretch(title.rectTransform, 0f, 0f, 0f, 46f);
             MenuUiBuilder.AddShadow(title, new Vector2(0f, 3f), new Color(0.35f, 0.15f, 0.02f, 0.7f));
 
-            TMP_Text mode = MenuUiBuilder.CreateLabel(labelsArea, "Mode", "DEATHMATCH  →", 15, MenuTheme.PaleGold, russo, TextAlignmentOptions.Center);
+            TMP_Text mode = MenuUiBuilder.CreateLabel(labelsArea, "Mode", "ВЫБОР КАРТЫ  →", 15, MenuTheme.PaleGold, russo, TextAlignmentOptions.Center);
             MenuUiBuilder.TopLeftStretch(mode.rectTransform, 0f, 46f, 0f, 24f);
 
             arsenalButton = MenuUiBuilder.CreateNavButton(mainUiRect, "ArsenalButton", "▶  АРСЕНАЛ", 17, russo, out _, out _, out _);
@@ -210,6 +223,71 @@ namespace QBLASTER.EditorTools
             energyRect.pivot = new Vector2(1f, 0.5f);
             energyRect.anchoredPosition = new Vector2(-12f, 0f);
             energyRect.sizeDelta = new Vector2(58f, 44f);
+        }
+
+        private static GameObject BuildMapSelectDialog(
+            Transform canvas,
+            TMP_FontAsset russo,
+            out Button smallButton,
+            out Button mediumButton,
+            out Button bigButton,
+            out Button backButton)
+        {
+            RectTransform rootRect = MenuUiBuilder.NewRect("MapSelectDialog", canvas);
+            MenuUiBuilder.Stretch(rootRect);
+
+            UiRectGraphic dim = MenuUiBuilder.CreateRect(rootRect, "Dim", MenuTheme.DimOverlay, Color.clear, 0f, true);
+            MenuUiBuilder.Stretch((RectTransform)dim.transform);
+
+            RectTransform panelRect = MenuUiBuilder.NewRect("Panel", rootRect);
+            MenuUiBuilder.Centered(panelRect, 0f, 0f, 780f, 540f);
+            var panel = panelRect.gameObject.AddComponent<UiRectGraphic>();
+            panel.Configure(MenuTheme.PanelBackground, MenuTheme.Cyan, 2f);
+            panel.raycastTarget = true;
+
+            TMP_Text title = MenuUiBuilder.CreateLabel(panelRect, "Title", MainMenuView.MapSelectTitle, 34, MenuTheme.Gold, russo, TextAlignmentOptions.Center);
+            MenuUiBuilder.TopLeftStretch(title.rectTransform, 20f, 18f, 20f, 44f);
+            MenuUiBuilder.AddOutline(title, MenuTheme.Navy, 0.16f);
+
+            TMP_Text subtitle = MenuUiBuilder.CreateLabel(panelRect, "Subtitle", "ПРОТОТИПНЫЕ АРЕНЫ · ВЫБЕРИ РАЗМЕР", 14, MenuTheme.Cyan, russo, TextAlignmentOptions.Center);
+            MenuUiBuilder.TopLeftStretch(subtitle.rectTransform, 20f, 68f, 20f, 22f);
+
+            smallButton = BuildMapRow(panelRect, "MapSmallButton", MapCatalog.Small.MenuLabel, MapCatalog.Small.Description, MenuTheme.Cyan, russo, 104f);
+            mediumButton = BuildMapRow(panelRect, "MapMediumButton", MapCatalog.Medium.MenuLabel, MapCatalog.Medium.Description, MenuTheme.Gold, russo, 198f);
+            bigButton = BuildMapRow(panelRect, "MapBigButton", MapCatalog.Big.MenuLabel, MapCatalog.Big.Description, MenuTheme.Danger, russo, 292f);
+
+            backButton = MenuUiBuilder.CreateButton(panelRect, "MapSelectBackButton", "НАЗАД", MenuTheme.Cyan, true, 18, russo, TextAlignmentOptions.Center, out _, out _, out _);
+            MenuUiBuilder.TopLeftStretch((RectTransform)backButton.transform, 210f, 456f, 210f, 48f);
+
+            rootRect.gameObject.SetActive(false);
+            return rootRect.gameObject;
+        }
+
+        private static Button BuildMapRow(
+            Transform panelRect,
+            string name,
+            string title,
+            string description,
+            Color accent,
+            TMP_FontAsset russo,
+            float top)
+        {
+            RectTransform row = MenuUiBuilder.NewRect(name + "Row", panelRect);
+            MenuUiBuilder.TopLeftStretch(row, 36f, top, 36f, 82f);
+
+            Button button = MenuUiBuilder.CreateButton(row, name, title, accent, true, 24, russo, TextAlignmentOptions.MidlineLeft, out Image background, out UiRectGraphic border, out TMP_Text label);
+            MenuUiBuilder.Stretch((RectTransform)button.transform);
+            border.BorderWidth = 2f;
+            background.raycastTarget = true;
+            label.color = MenuTheme.Text;
+            MenuUiBuilder.Stretch(label.rectTransform, 24f, 6f, 24f, 40f);
+            MenuUiBuilder.AddShadow(label, new Vector2(0f, 2f), new Color(0.01f, 0.03f, 0.06f, 0.8f));
+
+            TMP_Text descriptionLabel = MenuUiBuilder.CreateLabel(row, "Description", description, 13, MenuTheme.Muted, russo, TextAlignmentOptions.MidlineLeft);
+            MenuUiBuilder.Stretch(descriptionLabel.rectTransform, 24f, 44f, 24f, 28f);
+
+            button.onClick.RemoveAllListeners();
+            return button;
         }
 
         private static GameObject BuildFriendsDialog(Transform canvas, TMP_FontAsset russo, out Button backButton)

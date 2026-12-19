@@ -12,8 +12,14 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/MainMenu.unity
     guid: e7f37ce788eaa26459084e3b56f5c5ce
   - enabled: 1
-    path: Assets/_Project/Scenes/Main.unity
-    guid: 187a46b728d845349802d1cbe15a062b
+    path: Assets/_Project/Scenes/Map_Small.unity
+    guid: 4296ec5b5f362834d80897e7302b1b85
+  - enabled: 1
+    path: Assets/_Project/Scenes/Map_Medium.unity
+    guid: 3b9f077b55b2dab4b98af42c73d218a4
+  - enabled: 1
+    path: Assets/_Project/Scenes/Map_Big.unity
+    guid: 4b92180aed62a3144a8450a347c4b524
   - enabled: 1
     path: Assets/_Project/Scenes/Arsenal.unity
     guid: 361573f61c9dacf49b0012e259d56171
