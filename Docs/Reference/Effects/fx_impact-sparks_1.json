@@ -1,0 +1,11 @@
+{
+  "name": "Impact Sparks",
+  "frameWidth": 192,
+  "frameHeight": 192,
+  "cols": 6,
+  "rows": 5,
+  "frames": 30,
+  "fps": 60,
+  "duration": 0.5,
+  "compression": 0
+}

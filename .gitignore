@@ -1,6 +1,46 @@
-# Godot 4+ specific ignores
-.godot/
-/android/
+# Unity generated folders
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/.utmp/
+/.commandcode/
 
-# Local export configuration (contains machine paths and signing passwords)
-export_presets.cfg
+# IDE and generated project files
+.vs/
+.vscode/
+.idea/
+.gradle/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+.vsconfig
+
+# Build outputs
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# Logs and crash reports
+*.log
+sysinfo.txt
+crashlytics-build.properties
+
+# OS
+.DS_Store
+Thumbs.db

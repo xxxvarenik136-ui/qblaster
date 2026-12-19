@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a1bed12c2f89254fb794f3f329233de, type: 3}
+  m_Name: Weapon_B
+  m_EditorClassIdentifier: QBLASTER.Runtime::QBLASTER.Weapons.WeaponDefinition
+  id: b
+  displayName: "\u041F\u0418\u0421\u0422\u041E\u041B\u0415\u0422"
+  shortName: "\u041F\u0418\u0421\u0422"
+  prefab: {fileID: 5457627325276358418, guid: 71e8eba8b25e1834ab485998305c9f89, type: 3}
+  ownedByDefault: 1
+  infiniteAmmo: 1
+  startAmmo: 30
+  maxAmmo: 60
+  pickupAmmo: 30
+  fireInterval: 0.24
+  burstCount: 1
+  burstShotInterval: 0.08
+  damage: 5
+  spreadDegrees: 3.6
+  tracerColor: {r: 0.4, g: 0.86, b: 1, a: 1}
+  shotSounds:
+  - {fileID: 8300000, guid: 0f8ec1150bff922429623d36173ecb05, type: 3}
+  - {fileID: 8300000, guid: 98cef24bc3b6f8d43b19c39ebf2add44, type: 3}
+  - {fileID: 8300000, guid: c2c8a5fb1cc1dcd42af0e4bdfd981cb1, type: 3}
